@@ -1,0 +1,3052 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>我的数字衣橱</title>
+<style>
+  /* ==========================================================
+     全局设计变量
+     ========================================================== */
+  :root{
+    --bg:#f4f2ee;
+    --card:#fffdfa;
+    --ink:#22201d;
+    --muted:#8b857b;
+    --faint:#c2bcb0;
+    --line:#e5e0d6;
+    --accent:#8a6a45;
+    --accent-soft:#efe6d7;
+    --danger:#b4543f;
+    --radius:18px;
+    --shadow:0 1px 2px rgba(34,32,29,.04), 0 10px 28px rgba(34,32,29,.06);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;min-height:100%;}
+  body{
+    background:var(--bg);color:var(--ink);
+    font-family:"PingFang SC","Microsoft YaHei","Hiragino Sans GB",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;font-size:14px;
+  }
+
+  /* ==========================================================
+     顶部工具栏 + 三大栏切换
+     ========================================================== */
+  .topbar{
+    position:sticky;top:0;z-index:30;
+    display:flex;align-items:center;gap:16px;flex-wrap:wrap;
+    padding:12px 28px;
+    background:rgba(244,242,238,.9);
+    backdrop-filter:blur(14px);
+    border-bottom:1px solid var(--line);
+  }
+  .brand{display:flex;align-items:baseline;gap:10px;}
+  .brand h1{font-family:"Songti SC","STSong",serif;font-size:20px;font-weight:600;letter-spacing:.06em;margin:0;}
+  .brand span{font-size:10.5px;color:var(--muted);letter-spacing:.18em;}
+
+  /* 三栏 tab */
+  .tabs{display:flex;align-items:center;gap:4px;background:#eae6dd;border-radius:999px;padding:4px;}
+  .tab{
+    display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 16px;border:none;
+    border-radius:999px;background:transparent;color:#6f6a61;font-size:13px;font-family:inherit;
+    cursor:pointer;transition:.18s;white-space:nowrap;
+  }
+  .tab:hover{color:var(--ink);}
+  .tab.active{background:var(--card);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(34,32,29,.08);}
+  .tab .cnt{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;}
+
+  .topbar .spacer{flex:1;}
+
+  .temp-box{display:flex;align-items:center;gap:8px;background:var(--card);
+    border:1px solid var(--line);border-radius:999px;padding:6px 14px 6px 12px;height:36px;}
+  .temp-box label{font-size:12px;color:var(--muted);}
+  .temp-box input{width:50px;border:none;background:transparent;outline:none;
+    font-size:14px;font-weight:600;color:var(--ink);font-family:inherit;text-align:right;}
+
+  .switch{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);cursor:pointer;
+    background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 14px;height:36px;}
+  .switch input{appearance:none;width:32px;height:18px;border-radius:999px;background:#ded7ca;
+    position:relative;outline:none;cursor:pointer;transition:.2s;margin:0;flex:none;}
+  .switch input:checked{background:var(--accent);}
+  .switch input::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;
+    border-radius:50%;background:#fff;transition:.2s;}
+  .switch input:checked::after{left:16px;}
+
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;
+    height:36px;padding:0 16px;border-radius:999px;border:1px solid var(--line);
+    background:var(--card);color:var(--ink);font-size:13px;font-family:inherit;
+    cursor:pointer;transition:.18s ease;white-space:nowrap;}
+  .btn:hover{border-color:#d5cdbe;transform:translateY(-1px);}
+  .btn-primary{background:var(--ink);color:#fff;border-color:var(--ink);}
+  .btn-primary:hover{background:#000;border-color:#000;}
+  .btn-ghost{border-color:transparent;background:transparent;color:var(--muted);}
+  .btn-ghost:hover{background:#ece8e0;border-color:transparent;}
+  .btn-danger{color:var(--danger);border-color:#e8d3cd;}
+  .btn-danger:hover{background:#f7ece9;border-color:#dcb9ae;}
+  .btn-sm{height:30px;padding:0 12px;font-size:12px;}
+
+  /* ==========================================================
+     布局
+     ========================================================== */
+  .layout{display:flex;align-items:flex-start;}
+  /* 视图切换：必须 !important，否则 .layout 的 display:flex 会覆盖 hidden 属性 */
+  .view[hidden]{display:none !important;}
+  .sidebar{width:236px;flex:none;position:sticky;top:61px;padding:26px 20px 40px 28px;}
+  .side-title{font-size:11px;letter-spacing:.16em;color:var(--muted);margin:0 0 12px;}
+  .side-group + .side-group{margin-top:26px;}
+  .chip-list{display:flex;flex-direction:column;gap:2px;}
+  .chip{display:flex;align-items:center;justify-content:space-between;
+    padding:8px 12px;border-radius:10px;cursor:pointer;font-size:13.5px;color:#4a463f;transition:.15s;}
+  .chip:hover{background:#ece8e0;}
+  .chip.active{background:#e8e2d6;font-weight:600;color:var(--ink);}
+  .chip .num{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;}
+
+  .main{flex:1;min-width:0;padding:26px 28px 70px;}
+  .main-head{display:flex;align-items:flex-end;gap:14px;margin-bottom:18px;flex-wrap:wrap;}
+  .main-head h2{font-family:"Songti SC","STSong",serif;font-size:26px;font-weight:600;margin:0;}
+  .main-head p{margin:0 0 3px;font-size:12.5px;color:var(--muted);}
+  .search{margin-left:auto;display:flex;align-items:center;gap:8px;background:var(--card);
+    border:1px solid var(--line);border-radius:999px;padding:0 16px;height:38px;min-width:230px;}
+  .search input{border:none;background:transparent;outline:none;flex:1;font-size:13.5px;
+    font-family:inherit;color:var(--ink);}
+
+  /* ==========================================================
+     衣物卡片
+     ========================================================== */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:18px;}
+  .card{position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    overflow:hidden;cursor:pointer;transition:.22s ease;display:flex;flex-direction:column;}
+  .card:hover{transform:translateY(-3px);box-shadow:var(--shadow);border-color:#dcd5c6;}
+
+  .thumb{position:relative;aspect-ratio:3/4;display:flex;align-items:center;justify-content:center;background:var(--accent-soft);}
+  .thumb img{width:100%;height:100%;object-fit:cover;display:block;}
+  .thumb svg.cloth{width:44%;height:44%;opacity:.5;}
+
+  .link-dot{position:absolute;top:9px;right:9px;width:26px;height:26px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    background:rgba(255,253,250,.86);border:1px solid rgba(34,32,29,.08);
+    opacity:.55;transition:.18s;text-decoration:none;z-index:2;}
+  .link-dot:hover{opacity:1;background:#fff;transform:scale(1.08);}
+  .link-dot svg{width:13px;height:13px;stroke:var(--accent);fill:none;stroke-width:1.8;}
+
+  .card-body{padding:12px 14px 13px;display:flex;flex-direction:column;gap:8px;}
+  .card-top{display:flex;align-items:baseline;gap:8px;}
+  .card-name{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .card-cat{margin-left:auto;font-size:11px;color:var(--muted);flex:none;}
+  .card-mat{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:14px;}
+
+  .tempbar{position:relative;height:4px;border-radius:2px;background:#ece7dd;overflow:hidden;}
+  .tempbar i{position:absolute;top:0;bottom:0;border-radius:2px;background:linear-gradient(90deg,#b9c9c2,#c99a63);}
+  .temp-label{display:flex;align-items:center;justify-content:space-between;font-size:11px;
+    color:var(--muted);font-variant-numeric:tabular-nums;}
+  .temp-label b{color:#6b6459;font-weight:600;}
+  .card-date{color:var(--faint);font-size:10px;letter-spacing:.04em;}
+
+  /* 量体摘要：只在有数据时出现，一行淡字 */
+  .card-measure{font-size:10.5px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+
+  .stars{display:flex;align-items:center;gap:2px;}
+  .stars svg{width:13px;height:13px;}
+  .s-on{fill:#c99a63;}
+  .s-off{fill:#e3ddd1;}
+
+  .card-review{font-size:12px;color:var(--muted);line-height:1.55;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+
+  .empty{grid-column:1/-1;padding:70px 0;text-align:center;color:var(--muted);font-size:13.5px;line-height:2;}
+
+  /* ==========================================================
+     想买清单卡片
+     ========================================================== */
+  .wish-price{font-size:13px;font-weight:600;color:var(--accent);font-variant-numeric:tabular-nums;}
+  .wish-actions{display:flex;gap:8px;margin-top:2px;}
+  .wish-actions .btn{flex:1;height:30px;font-size:12px;padding:0 8px;}
+  .wish-note{font-size:11.5px;color:var(--muted);line-height:1.55;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+
+  /* ==========================================================
+     衣服搭配
+     ========================================================== */
+  .outfit-wrap{max-width:1240px;width:100%;padding:0 28px;}
+  .outfit-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 18px;}
+  .outfit-bar .hint{font-size:12px;color:var(--faint);}
+  .outfit-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:16px;padding-bottom:60px;}
+
+  .outfit-card{background:#fffdfa;border:1px solid #ebe4d7;border-radius:14px;overflow:hidden;
+    display:flex;flex-direction:column;transition:.2s;}
+  .outfit-card:hover{box-shadow:var(--shadow);border-color:#dcd5c6;transform:translateY(-2px);}
+  .outfit-card.worn{border-color:#d9c3a4;}
+
+  .outfit-head{display:flex;align-items:flex-start;gap:10px;padding:14px 15px 10px;}
+  .outfit-name{font-size:14.5px;font-weight:600;margin:0 0 3px;line-height:1.3;}
+  .outfit-meta{font-size:11px;color:var(--muted);margin:0;}
+  .outfit-tempbox{margin-left:auto;text-align:right;flex:none;}
+  .outfit-temp{display:inline-block;font-size:11.5px;font-weight:600;color:#7d5c33;
+    background:var(--accent-soft);border-radius:20px;padding:3px 9px;font-variant-numeric:tabular-nums;}
+  .outfit-temp.warn{color:#9a5a3a;background:#f6e8dd;}
+
+  .outfit-pieces{display:flex;gap:8px;padding:0 15px 12px;overflow-x:auto;}
+  .piece{flex:none;width:62px;cursor:pointer;text-align:center;}
+  .piece-thumb{width:62px;height:78px;border-radius:9px;overflow:hidden;display:flex;
+    align-items:center;justify-content:center;background:var(--accent-soft);border:1px solid #f0eade;}
+  .piece-thumb img{width:100%;height:100%;object-fit:cover;}
+  .piece-thumb svg{width:46%;height:46%;opacity:.55;}
+  .piece span{display:block;font-size:10px;color:var(--muted);margin-top:4px;line-height:1.35;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+  .piece:hover .piece-thumb{border-color:var(--accent);}
+
+  .outfit-note{font-size:11.5px;color:var(--muted);line-height:1.6;margin:0;padding:0 15px 12px;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+  .outfit-foot{margin-top:auto;display:flex;align-items:center;gap:8px;
+    padding:10px 15px;border-top:1px solid #f2ece0;background:#fcfaf4;}
+  .outfit-foot .wore{font-size:10.5px;color:var(--faint);margin-left:auto;white-space:nowrap;}
+  .outfit-actions{display:flex;gap:6px;}
+  .outfit-actions .btn{height:27px;font-size:11.5px;padding:0 9px;}
+  .btn-wear{background:var(--accent);color:#fff;border-color:var(--accent);}
+  .btn-wear:hover{filter:brightness(1.06);color:#fff;}
+
+  /* 选衣面板 */
+  .pick-summary{display:flex;flex-wrap:wrap;gap:7px;min-height:34px;padding:9px 11px;
+    border:1px dashed #e0d8c8;border-radius:10px;background:#fcfaf4;}
+  .pick-summary .none{font-size:11.5px;color:var(--faint);}
+  .pick-tag{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;
+    background:#fff;border:1px solid #e6dfd0;border-radius:20px;padding:4px 8px;max-width:190px;}
+  .pick-tag b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .pick-tag i{font-style:normal;color:var(--faint);cursor:pointer;font-size:13px;line-height:1;}
+  .pick-tag i:hover{color:#b4553f;}
+
+  .pick-cats{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 9px;}
+  .pick-cats .chip{font-size:11.5px;padding:4px 10px;cursor:pointer;}
+  .pick-cats .chip.on{background:var(--accent);color:#fff;border-color:var(--accent);}
+
+  .pick-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:9px;
+    max-height:236px;overflow-y:auto;padding:2px;}
+  .pick-item{border:1px solid #ece5d8;border-radius:10px;padding:6px;cursor:pointer;text-align:center;
+    background:#fffdfa;transition:.15s;position:relative;}
+  .pick-item:hover{border-color:#d3c6ae;}
+  .pick-item.on{border-color:var(--accent);background:var(--accent-soft);}
+  .pick-item .pi-thumb{width:100%;height:56px;display:flex;align-items:center;justify-content:center;overflow:hidden;}
+  .pick-item .pi-thumb img{max-width:100%;max-height:100%;object-fit:contain;}
+  .pick-item .pi-thumb svg{width:44px;height:44px;opacity:.55;}
+  .pick-item p{font-size:10.5px;margin:3px 0 0;color:var(--muted);line-height:1.3;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .pick-item .pi-tick{position:absolute;top:4px;right:5px;font-size:11px;color:var(--accent);display:none;}
+  .pick-item.on .pi-tick{display:block;}
+
+  /* ==========================================================
+     保养指南
+     ========================================================== */
+  .guide{max-width:1080px;padding:30px 28px 80px;}
+  .guide h2{font-family:"Songti SC","STSong",serif;font-size:22px;font-weight:600;margin:0 0 6px;}
+  .guide .lead{font-size:13px;color:var(--muted);line-height:1.8;margin:0 0 22px;}
+  .guide section{margin-bottom:38px;}
+  .guide h3{font-size:14px;font-weight:600;margin:0 0 14px;display:flex;align-items:center;gap:9px;}
+  .guide h3::before{content:"";width:3px;height:15px;border-radius:2px;background:var(--accent);display:inline-block;}
+
+  /* 符号速查网格 */
+  .sym-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:12px;}
+  .sym{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 12px 13px;text-align:center;}
+  .sym svg{width:50px;height:50px;stroke:var(--ink);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;}
+  .sym b{display:block;font-size:12.5px;margin-top:9px;font-weight:600;}
+  .sym span{display:block;font-size:11px;color:var(--muted);line-height:1.55;margin-top:4px;}
+  .sym svg .txt{stroke:none;fill:var(--ink);font-size:11px;font-weight:600;font-family:inherit;}
+
+  /* 读标步骤 */
+  .steps{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;}
+  .step{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:15px 16px;}
+  .step em{font-style:normal;font-size:11px;color:var(--accent);letter-spacing:.1em;}
+  .step b{display:block;font-size:13px;margin:5px 0 6px;}
+  .step p{margin:0;font-size:12px;color:var(--muted);line-height:1.65;}
+
+  /* 材质速查表 */
+  .guide-table{width:100%;border-collapse:collapse;font-size:12.5px;background:var(--card);
+    border:1px solid var(--line);border-radius:14px;overflow:hidden;}
+  .guide-table th{background:#f0ebe1;font-weight:600;text-align:left;padding:11px 14px;color:#4a463f;font-size:12px;}
+  .guide-table td{padding:11px 14px;border-top:1px solid var(--line);color:#4a463f;line-height:1.6;vertical-align:top;}
+  .guide-table td b{color:var(--ink);}
+
+  /* 注意提示 */
+  .tips{background:#f6efe2;border:1px solid #ecdfc8;border-radius:14px;padding:16px 18px;}
+  .tips ul{margin:0;padding-left:18px;}
+  .tips li{font-size:12.5px;color:#6b5c43;line-height:1.95;}
+
+  /* ==========================================================
+     弹窗
+     ========================================================== */
+  .modal{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;
+    background:rgba(34,32,29,.34);backdrop-filter:blur(3px);padding:24px;}
+  .modal.open{display:flex;}
+  .sheet{width:min(640px,100%);max-height:88vh;overflow:auto;background:var(--card);
+    border-radius:22px;padding:26px 28px 22px;box-shadow:0 24px 60px rgba(0,0,0,.18);}
+  .sheet h3{margin:0 0 4px;font-family:"Songti SC",serif;font-size:19px;font-weight:600;}
+  .sheet .sub{margin:0 0 20px;font-size:12.5px;color:var(--muted);}
+  .field{margin-bottom:15px;}
+  .field>label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px;letter-spacing:.04em;}
+  .field input[type=text],.field input[type=number],.field input[type=date],.field select,.field textarea{
+    width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;
+    font-size:13.5px;font-family:inherit;color:var(--ink);outline:none;transition:.15s;}
+  .field input:focus,.field select:focus,.field textarea:focus{border-color:#c9b894;}
+  .field textarea{resize:vertical;line-height:1.6;}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;}
+  .hint{font-size:11.5px;color:var(--muted);margin-top:6px;}
+
+  /* ---------- 材质行：材质滚轮 + 百分比精确输入 ---------- */
+  .mat-list{display:flex;flex-direction:column;gap:8px;}
+  .mat-row{display:grid;grid-template-columns:1fr 96px 30px;gap:8px;align-items:center;}
+  .mat-row select{
+    width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:10px;
+    background:#fff;font-size:13.5px;font-family:inherit;color:var(--ink);outline:none;
+    cursor:pointer;appearance:none;
+    background-image:linear-gradient(45deg,transparent 50%,#b3ab9c 50%),
+                     linear-gradient(135deg,#b3ab9c 50%,transparent 50%);
+    background-position:calc(100% - 16px) 50%, calc(100% - 11px) 50%;
+    background-size:5px 5px,5px 5px;background-repeat:no-repeat;
+    padding-right:28px;
+  }
+  .mat-row select:focus{border-color:#c9b894;}
+  /* 百分比：任意整数可填，解决 2%、3% 这类小比例不好选的问题 */
+  .pct-wrap{position:relative;}
+  .pct-wrap input{
+    width:100%;padding:9px 26px 9px 11px;border:1px solid var(--line);border-radius:10px;
+    background:#fff;font-size:13.5px;font-family:inherit;color:var(--ink);outline:none;
+    font-variant-numeric:tabular-nums;-moz-appearance:textfield;
+  }
+  .pct-wrap input::-webkit-outer-spin-button,.pct-wrap input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
+  .pct-wrap input:focus{border-color:#c9b894;}
+  .pct-wrap i{position:absolute;right:10px;top:50%;transform:translateY(-50%);
+    font-style:normal;font-size:12px;color:var(--muted);pointer-events:none;}
+  .mat-row .mat-del{width:30px;height:30px;border-radius:8px;border:none;background:transparent;
+    color:#b5aea2;font-size:16px;line-height:1;cursor:pointer;transition:.15s;}
+  .mat-row .mat-del:hover{background:#f2ece3;color:var(--danger);}
+  .mat-foot{display:flex;align-items:center;justify-content:space-between;margin-top:9px;gap:10px;}
+  .mat-sum{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;}
+  .mat-sum.bad{color:#a8763a;}
+  /* 常用小比例快捷键 */
+  .quick-pct{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;}
+  .quick-pct button{border:1px solid var(--line);background:#fff;color:var(--muted);
+    border-radius:999px;height:24px;padding:0 10px;font-size:11px;font-family:inherit;cursor:pointer;}
+  .quick-pct button:hover{border-color:#c9b894;color:var(--ink);}
+
+  /* ---------- 量体数据网格 ---------- */
+  .measure-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;}
+  .mcell{display:flex;flex-direction:column;gap:4px;}
+  .mcell span{font-size:11px;color:var(--muted);letter-spacing:.02em;}
+  .mcell input{width:100%;padding:7px 8px;border:1px solid var(--line);border-radius:8px;
+    background:#fff;font-size:12.5px;font-family:inherit;color:var(--ink);outline:none;
+    font-variant-numeric:tabular-nums;-moz-appearance:textfield;}
+  .mcell input::-webkit-outer-spin-button,.mcell input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
+  .mcell input:focus{border-color:#c9b894;}
+
+  /* 星级输入 */
+  .rate-input{display:flex;align-items:center;gap:6px;}
+  .rate-input svg{width:22px;height:22px;cursor:pointer;transition:.12s;}
+  .rate-input svg:hover{transform:scale(1.12);}
+  .rate-input .rate-text{font-size:12px;color:var(--muted);margin-right:8px;}
+
+  /* 图片上传 */
+  .upload{display:flex;align-items:center;gap:14px;}
+  .upload .preview{width:78px;height:104px;border-radius:12px;border:1px dashed var(--line);
+    background:#faf7f2;flex:none;display:flex;align-items:center;justify-content:center;
+    overflow:hidden;font-size:11px;color:var(--muted);}
+  .upload .preview img{width:100%;height:100%;object-fit:cover;}
+  .upload .upload-actions{display:flex;flex-direction:column;gap:8px;}
+
+  .sheet-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:22px;}
+  .sheet-foot .right{display:flex;gap:10px;}
+
+  .toast{position:fixed;left:50%;bottom:36px;transform:translate(-50%,20px);z-index:90;
+    background:var(--ink);color:#fff;font-size:13px;padding:10px 20px;border-radius:999px;
+    opacity:0;pointer-events:none;transition:.28s ease;}
+  .toast.show{opacity:1;transform:translate(-50%,0);}
+
+  @media (max-width:820px){
+    .layout{flex-direction:column;}
+    .sidebar{width:100%;position:static;padding:16px 20px 0;}
+    .chip-list{flex-direction:row;overflow-x:auto;gap:6px;padding-bottom:4px;}
+    .chip{white-space:nowrap;background:#ece8e0;}
+    .main,.guide{padding:16px 20px 60px;}
+    .topbar{padding:10px 16px;}
+    .outfit-grid{grid-template-columns:1fr;}
+    .pick-grid{grid-template-columns:repeat(auto-fill,minmax(74px,1fr));}
+    .outfit-actions{flex-wrap:wrap;}
+  }
+  /* 识图填表（本地离线） */
+  .af-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+  .af-status{font-size:11.5px;color:var(--muted);line-height:1.5;}
+  .af-status.warn{color:var(--danger);}
+  .af-status.busy{color:var(--accent);}
+  .af-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;}
+  .af-chip{
+    display:inline-flex;align-items:center;gap:6px;
+    padding:5px 11px;border-radius:999px;
+    background:var(--accent-soft);color:#6b4f33;
+    font-size:12px;cursor:pointer;border:1px solid transparent;
+    transition:background .15s ease,border-color .15s ease;
+  }
+  .af-chip:hover{border-color:var(--accent);}
+  .af-chip b{font-weight:600;}
+  .af-chip .af-tag{font-size:10px;color:var(--muted);}
+  .af-chip.done{background:#eaf2e7;color:#3f6b45;}
+  .af-chip.done .af-tag{color:#6b8f6f;}
+  .af-details{margin-top:9px;}
+  .af-details summary{font-size:11.5px;color:var(--muted);cursor:pointer;list-style:none;user-select:none;}
+  .af-details summary::-webkit-details-marker{display:none;}
+  .af-details summary:before{content:'\25B8  ';}
+  .af-details[open] summary:before{content:'\25BE  ';}
+  .af-details textarea{
+    width:100%;margin-top:7px;padding:9px 11px;font-size:12.5px;
+    border:1px solid var(--line);border-radius:11px;background:#fff;color:var(--ink);
+    font-family:inherit;resize:vertical;line-height:1.5;
+  }
+  .af-details textarea:focus{outline:none;border-color:var(--accent);}
+  .af-details .btn{margin-top:7px;}
+
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     顶部：品牌 + 三大栏切换 + 视图内操作
+     ============================================================ -->
+<header class="topbar">
+  <div class="brand">
+    <h1>数字衣橱</h1>
+    <span>DIGITAL WARDROBE</span>
+  </div>
+
+  <nav class="tabs">
+    <button class="tab active" data-view="closet">我的衣橱 <span class="cnt" id="cntCloset">0</span></button>
+    <button class="tab" data-view="outfit">衣服搭配 <span class="cnt" id="cntOutfit">0</span></button>
+    <button class="tab" data-view="wish">想买清单 <span class="cnt" id="cntWish">0</span></button>
+    <button class="tab" data-view="care">保养指南</button>
+  </nav>
+
+  <div class="spacer"></div>
+
+  <!-- 仅衣橱视图显示 -->
+  <div class="temp-box" data-only="closet">
+    <label>今天</label>
+    <input id="curTemp" type="number" value="22" min="-20" max="45" />
+    <label>℃</label>
+  </div>
+  <label class="switch" data-only="closet" title="按当前气温筛选适宜穿着的衣物">
+    <input type="checkbox" id="suitToday" />
+    只看今天能穿
+  </label>
+
+  <button class="btn" id="btnExport">导出数据</button>
+  <button class="btn" id="btnImport">导入数据</button>
+  <button class="btn btn-primary" id="btnAdd" data-only="closet">+ 添加衣物</button>
+  <button class="btn btn-primary" id="btnAddOutfit" data-only="outfit" style="display:none;">+ 新建搭配</button>
+  <button class="btn btn-primary" id="btnAddWish" data-only="wish" style="display:none;">+ 想买的衣服</button>
+
+  <input type="file" id="fileImport" accept="application/json,.json" hidden />
+</header>
+
+<!-- ============================================================
+     视图一：我的衣橱
+     ============================================================ -->
+<div class="view layout" id="view-closet">
+  <aside class="sidebar">
+    <div class="side-group">
+      <p class="side-title">类别</p>
+      <div class="chip-list" id="catList"></div>
+    </div>
+    <div class="side-group">
+      <p class="side-title">适宜温度</p>
+      <div class="chip-list" id="tempList">
+        <div class="chip active" data-band="all">全部</div>
+        <div class="chip" data-band="hot">炎热 25℃+</div>
+        <div class="chip" data-band="warm">温暖 18–25℃</div>
+        <div class="chip" data-band="cool">微凉 10–18℃</div>
+        <div class="chip" data-band="cold">寒冷 10℃以下</div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="main-head">
+      <h2 id="pageTitle">全部衣物</h2>
+      <p id="pageSub">共 0 件</p>
+      <div class="search">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#8b857b" stroke-width="2">
+          <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>
+        </svg>
+        <input id="searchInput" type="text" placeholder="搜索名称、材质、评价…" />
+      </div>
+    </div>
+    <div class="grid" id="grid"></div>
+  </main>
+</div>
+
+<!-- ============================================================
+     视图二：衣服搭配
+     ============================================================ -->
+<div class="view" id="view-outfit" hidden>
+  <main class="main" style="max-width:1240px;">
+    <div class="main-head">
+      <h2>衣服搭配</h2>
+      <p id="outfitSub">已保存 0 套</p>
+      <div class="search">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#8b857b" stroke-width="2">
+          <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>
+        </svg>
+        <input id="outfitSearch" type="text" placeholder="搜索搭配名称、场合…" />
+      </div>
+    </div>
+
+    <div class="outfit-bar">
+      <button class="btn btn-sm" id="btnRecommend" type="button">按今天气温推荐一套</button>
+      <span class="hint" id="outfitHint">今天 22℃</span>
+    </div>
+
+    <div class="outfit-grid" id="outfitGrid"></div>
+  </main>
+</div>
+
+<!-- ============================================================
+     视图三：想买清单
+     ============================================================ -->
+<div class="view" id="view-wish" hidden>
+  <main class="main" style="max-width:1240px;">
+    <div class="main-head">
+      <h2>想买清单</h2>
+      <p id="wishSub">共 0 件</p>
+      <div class="search">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#8b857b" stroke-width="2">
+          <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>
+        </svg>
+        <input id="wishSearch" type="text" placeholder="搜索想买的衣物…" />
+      </div>
+    </div>
+    <div class="grid" id="wishGrid"></div>
+  </main>
+</div>
+
+<!-- ============================================================
+     视图三：保养指南（水洗标解读）
+     ============================================================ -->
+<div class="view" id="view-care" hidden>
+  <div class="guide">
+    <h2>保养指南 · 水洗标怎么看</h2>
+    <p class="lead">
+      衣服内侧的小标签由五个基础符号组成，顺序固定：<b>水洗 → 漂白 → 干燥 → 熨烫 → 干洗</b>。
+      看标只需三步：从左到右依次读、符号里的数字是温度上限、出现「×」即为禁止。
+    </p>
+
+    <!-- 1. 三分钟读懂 -->
+    <section>
+      <h3>看标三步法</h3>
+      <div class="steps">
+        <div class="step">
+          <em>STEP 01</em>
+          <b>从左往右，五个为一组</b>
+          <p>一组符号依次对应水洗、漂白、干燥、熨烫、干洗。缺项表示该环节无特殊要求。</p>
+        </div>
+        <div class="step">
+          <em>STEP 02</em>
+          <b>数字是上限，不是建议</b>
+          <p>盆里的 30 表示最高 30℃；熨斗上的一个点代表 110℃、两点 150℃、三点 200℃。</p>
+        </div>
+        <div class="step">
+          <em>STEP 03</em>
+          <b>看到「×」就是禁止</b>
+          <p>不可水洗、不可漂白、不可烘干、不可熨烫、不可干洗，都靠符号上的叉表示。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 符号速查 -->
+    <section>
+      <h3>符号速查</h3>
+
+      <p class="side-title" style="margin:0 0 10px;">水洗</p>
+      <div class="sym-grid">
+        <div class="sym">
+          <svg viewBox="0 0 48 48">
+            <path d="M7 18 H41 L38 38 Q37 41 34 41 H14 Q11 41 10 38 Z"/>
+            <path d="M5 14 Q9 10 13 14 T21 14 T29 14 T37 14"/>
+            <text class="txt" x="24" y="34" text-anchor="middle">30</text>
+          </svg>
+          <b>最高 30℃ 机洗</b><span>常规程序，温和水温</span>
+        </div>
+        <div class="sym">
+          <svg viewBox="0 0 48 48">
+            <path d="M7 18 H41 L38 38 Q37 41 34 41 H14 Q11 41 10 38 Z"/>
+            <path d="M5 14 Q9 10 13 14 T21 14 T29 14 T37 14"/>
+            <text class="txt" x="24" y="34" text-anchor="middle">40</text>
+          </svg>
+          <b>最高 40℃ 机洗</b><span>棉质 / 化纤常规洗</span>
+        </div>
+        <div class="sym">
+          <svg viewBox="0 0 48 48">
+            <path d="M7 20 H41 L38 38 Q37 41 34 41 H14 Q11 41 10 38 Z"/>
+            <path d="M17 16 V9 M19 16 V7 M23 16 V7 M27 16 V8 M29 16 V10"/>
+            <path d="M17 16 Q23 20 29 16"/>
+          </svg>
+          <b>手洗</b><span>最高 40℃，轻揉不拧</span>
+        </div>
+        <div class="sym">
+          <svg viewBox="0 0 48 48">
+            <path d="M7 18 H41 L38 38 Q37 41 34 41 H14 Q11 41 10 38 Z"/>
+            <path d="M5 14 Q9 10 13 14 T21 14 T29 14 T37 14"/>
+            <path d="M14 20 L34 38 M34 20 L14 38"/>
+          </svg>
+          <b>不可水洗</b><span>只能干洗或专业护理</span>
+        </div>
+      </div>
+
+      <p class="side-title" style="margin:22px 0 10px;">漂白</p>
+      <div class="sym-grid">
+        <div class="sym">
+          <svg viewBox="0 0 48 48"><path d="M24 9 L40 37 H8 Z"/></svg>
+          <b>可漂白</b><span>可用含氯或含氧漂白剂</span>
+        </div>
+        <div class="sym">
+          <svg viewBox="0 0 48 48"><path d="M24 9 L40 37 H8 Z"/><path d="M14 32 L27 14 M21 34 L32 18"/></svg>
+          <b>仅氧漂</b><span>只能用非氯漂白剂（氧漂）</span>
+        </div>
+        <div class="sym">
+          <svg viewBox="0 0 48 48"><path d="M24 9 L40 37 H8 Z"/><path d="M18 20 L30 32 M30 20 L18 32"/></svg>
+          <b>不可漂白</b><span>禁含氯、含氧漂白</span>
+        </div>
+      </div>
+
+      <p class="side-title" style="margin:22px 0 10px;">干燥</p>
+      <div class="sym-grid">
+        <div class="sym">
+          <svg viewBox="0 0 48 48"><rect x="10" y="12" width="28" height="26" rx="2"/><circle cx="24" cy="25" r="7"/><circle cx="24" cy="25" r="1.6" fill="currentColor"/></svg>
+          <b>可低温烘干</b><span>一个点＝低温，排气口温度低</span>
+        </div>
+        <div class="sym">
+          <svg viewBox="0 0 48 48"><rect x="10" y="12" width="28" height="26" rx="2"/><circle cx="24" cy="25" r="7"/><circle cx="21" cy="25" r="1.4" fill="currentColor"/><circle cx="27" cy="25" r="1.4" fill="currentColor"/></svg>
+          <b>可中温烘干</b><span>两个点＝中温，常规衣物</span>
+        </div>
+        <div class="sym">
+          <svg viewBox="0 0 48 48"><rect x="10" y="12" width="28" height="26" rx="2"/><path d="M16 18 L32 32 M32 18 L16 32"/></svg>
+          <b>不可烘干</b><span>会缩水、变形或起球</span>
+        </div>
+        <div class="sym">
+          <svg viewBox="0 0 48 48"><rect x="10" y="12" width="28" height="26" rx="2"/><path d="M24 17 V33"/></svg>
+          <b>悬挂晾干</b><span>直接挂起，不需平摊</span>
+        </div>
+        <div class="sym">
+          <svg viewBox="0 0 48 48"><rect x="10" y="12" width="28" height="26" rx="2"/><path d="M14 25 H34"/></svg>
+          <b>平摊晾干</b><span>针织、羊毛常用，避免拉长</span>
+        </div>
+        <div class="sym">
+          <svg viewBox="0 0 48 48"><rect x="10" y="12" width="28" height="26" rx="2"/><path d="M10 20 L24 12"/></svg>
+          <b>阴凉处晾干</b><span>避免阳光直射褪色</span>
+        </div>
+      </div>
+
+      <p class="side-title" style="margin:22px 0 10px;">熨烫</p>
+      <div class="sym-grid">
+        <div class="sym">
+          <svg viewBox="0 0 48 48"><path d="M12 30 L17 17 H34 L39 30 Z"/><path d="M10 30 H38 V35 H10 Z"/><circle cx="24" cy="23" r="1.6" fill="currentColor"/></svg>
+          <b>低温熨烫 110℃</b><span>化纤、氨纶、醋酸纤维</span>
+        </div>
+        <div class="sym">
+          <svg viewBox="0 0 48 48"><path d="M12 30 L17 17 H34 L39 30 Z"/><path d="M10 30 H38 V35 H10 Z"/><circle cx="21" cy="23" r="1.5" fill="currentColor"/><circle cx="27" cy="23" r="1.5" fill="currentColor"/></svg>
+          <b>中温熨烫 150℃</b><span>羊毛、混纺，建议垫布</span>
+        </div>
+        <div class="sym">
+          <svg viewBox="0 0 48 48"><path d="M12 30 L17 17 H34 L39 30 Z"/><path d="M10 30 H38 V35 H10 Z"/><circle cx="18" cy="23" r="1.4" fill="currentColor"/><circle cx="24" cy="23" r="1.4" fill="currentColor"/><circle cx="30" cy="23" r="1.4" fill="currentColor"/></svg>
+          <b>高温熨烫 200℃</b><span>棉、麻，可带蒸汽</span>
+        </div>
+        <div class="sym">
+          <svg viewBox="0 0 48 48"><path d="M12 30 L17 17 H34 L39 30 Z"/><path d="M10 30 H38 V35 H10 Z"/><path d="M18 20 L30 30 M30 20 L18 30"/></svg>
+          <b>不可熨烫</b><span>绒面、涂层、亮片类</span>
+        </div>
+      </div>
+
+      <p class="side-title" style="margin:22px 0 10px;">干洗</p>
+      <div class="sym-grid">
+        <div class="sym">
+          <svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="13"/><text class="txt" x="24" y="29" text-anchor="middle">P</text></svg>
+          <b>可干洗 P</b><span>四氯乙烯等常规干洗</span>
+        </div>
+        <div class="sym">
+          <svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="13"/><text class="txt" x="24" y="29" text-anchor="middle">F</text></svg>
+          <b>可干洗 F</b><span>仅石油溶剂类干洗</span>
+        </div>
+        <div class="sym">
+          <svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="13"/><path d="M17 17 L31 31 M31 17 L17 31"/></svg>
+          <b>不可干洗</b><span>水洗或手洗为主</span>
+        </div>
+        <div class="sym">
+          <svg viewBox="0 0 48 48"><circle cx="24" cy="22" r="12"/><path d="M13 39 H35"/></svg>
+          <b>温和干洗</b><span>圆圈下方加横线，需轻处理</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. 材质速查表 -->
+    <section>
+      <h3>常见材质保养速查</h3>
+      <table class="guide-table">
+        <thead>
+          <tr><th style="width:15%;">材质</th><th style="width:15%;">水温</th><th style="width:14%;">洗涤</th><th style="width:18%;">晾晒 / 干燥</th><th>关键注意</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><b>棉</b></td><td>≤40℃</td><td>可机洗</td><td>可烘干，中温</td><td>易皱，洗后及时抖平；深色首洗单独洗防掉色</td></tr>
+          <tr><td><b>亚麻</b></td><td>≤30℃</td><td>柔和机洗 / 手洗</td><td>悬挂晾至半干再熨</td><td>缩水明显，忌高温烘干；微湿时熨烫最平服</td></tr>
+          <tr><td><b>羊毛</b></td><td>≤30℃</td><td>羊毛程序 / 手洗</td><td>平摊阴干，不可烘干</td><td>忌搓揉与拧干，防毡化；用中性羊毛洗剂</td></tr>
+          <tr><td><b>羊绒</b></td><td>冷水</td><td>手洗 / 专业干洗</td><td>平摊阴干</td><td>极易起球，需用毛球修剪器；不可悬挂晾</td></tr>
+          <tr><td><b>真丝</b></td><td>冷水</td><td>手洗 / 干洗</td><td>阴凉平摊，避光</td><td>忌碱性洗涤剂与暴晒；不可用力拧</td></tr>
+          <tr><td><b>莫代尔 / 粘胶</b></td><td>≤30℃</td><td>温和机洗</td><td>平摊或悬挂阴干</td><td>湿态强度低，勿用力拧；易变形</td></tr>
+          <tr><td><b>涤纶</b></td><td>≤40℃</td><td>可机洗</td><td>可低温烘干</td><td>易起静电与吸附异味；低温熨烫 110℃</td></tr>
+          <tr><td><b>锦纶</b></td><td>≤40℃</td><td>可机洗</td><td>阴干，忌暴晒</td><td>耐光性差，久晒易泛黄变脆</td></tr>
+          <tr><td><b>氨纶</b></td><td>≤30℃</td><td>温和机洗</td><td>不可烘干</td><td>高温会让弹性失效；不可漂白、不可高温熨</td></tr>
+          <tr><td><b>腈纶</b></td><td>≤30℃</td><td>手洗 / 羊毛程序</td><td>平摊阴干</td><td>易起球、静电；忌高温熨烫</td></tr>
+          <tr><td><b>羽绒</b></td><td>≤30℃</td><td>羽绒程序 / 干洗</td><td>低温烘干并拍打</td><td>需专用洗剂；烘干时放网球帮助回弹</td></tr>
+          <tr><td><b>皮革</b></td><td>—</td><td>不可水洗</td><td>阴凉通风处存放</td><td>定期护理油，忌暴晒与受潮发霉</td></tr>
+          <tr><td><b>牛仔布</b></td><td>≤30℃</td><td>反面机洗</td><td>阴干，忌拧</td><td>首洗加盐固色；尽量少洗以保留色落</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 4. 常见误区 -->
+    <section>
+      <h3>容易踩的几个坑</h3>
+      <div class="tips">
+        <ul>
+          <li>「30」是<b>温度上限</b>，不是必须 30℃，冷水洗更保险。</li>
+          <li>标着「不可烘干」的衣物，即使程序选低温也可能缩水，尤其羊毛、针织与含氨纶的弹力面料。</li>
+          <li>「手洗」不等于可以搓：多数手洗标的真实含义是<b>轻压、不拧、不搓</b>。</li>
+          <li>含氨纶的衣物（通常 2%–5%）最怕高温，烘干和热水都会让弹性提前失效。</li>
+          <li>深浅色分开洗、翻面洗、装洗衣袋，能显著延长衣物寿命与颜色寿命。</li>
+        </ul>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- ============================================================
+     弹窗一：添加 / 编辑衣物
+     ============================================================ -->
+<div class="modal" id="modal">
+  <div class="sheet">
+    <h3 id="sheetTitle">添加衣物</h3>
+    <p class="sub">图片与数据只保存在本机浏览器，可随时导出 JSON 备份或迁移。</p>
+
+    <div class="field">
+      <label>衣物照片（可选）</label>
+      <div class="upload">
+        <div class="preview" id="imgPreview">无图</div>
+        <div class="upload-actions">
+          <button class="btn" id="btnPickImg" type="button">选择图片</button>
+          <button class="btn btn-ghost" id="btnClearImg" type="button">移除图片</button>
+        </div>
+      </div>
+      <input type="file" id="fileImg" accept="image/*" hidden />
+    </div>
+
+    <!-- 识图填表：从图片（名称 / 内置文字识别）或粘贴的标签文字里解析尺码与材质 -->
+    <div class="field" id="afBox">
+      <label>识图填表（本机离线，图片不上传）</label>
+      <div class="af-row">
+        <button class="btn btn-sm" id="btnAfRun" type="button">识别尺码 / 材质</button>
+        <button class="btn btn-sm" id="btnAfPixPin" type="button">PixPin 截图识别</button>
+        <button class="btn btn-sm btn-ghost" id="btnAfUndo" type="button" hidden>撤销填入</button>
+        <span class="af-status" id="afStatus">选图后自动尝试识别</span>
+      </div>
+      <p class="hint" id="afPixPinHint">PixPin 本地桥：检测中…</p>
+      <div class="af-chips" id="afChips" hidden></div>
+      <details class="af-details" id="afDetails">
+        <summary>粘贴吊牌 / 成分标文字，本机解析</summary>
+        <textarea id="afText" rows="2" placeholder="例：面料 棉95% 氨纶5%&nbsp;&nbsp;尺码 M"></textarea>
+        <button class="btn btn-sm" id="btnAfParse" type="button">解析这段文字</button>
+      </details>
+      <p class="hint">自动填入「尺码」与「材质组成」；尺码留空才填，已有材质不覆盖，点上方标签可强制填入；全程本机完成。</p>
+    </div>
+
+    <div class="row2">
+      <div class="field">
+        <label>名称 *</label>
+        <input type="text" id="fName" placeholder="如：米白亚麻衬衫" />
+      </div>
+      <div class="field">
+        <label>类别</label>
+        <select id="fCat">
+          <option value="tops">上装</option>
+          <option value="midlayer">中间层</option>
+          <option value="outerwear">外套</option>
+          <option value="bottoms">下装</option>
+          <option value="shoes">鞋履</option>
+          <option value="accessories">配饰</option>
+          <option value="glasses">眼镜</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- 材质：材质滚轮 + 百分比精确输入，支持 2% 这类小比例 -->
+    <div class="field">
+      <label>材质组成（混纺可加多行，合计 100%）</label>
+      <div class="mat-list" id="matList"></div>
+      <div class="mat-foot">
+        <button class="btn btn-sm" id="btnAddMat" type="button">+ 添加材质</button>
+        <span class="mat-sum" id="matSum">合计 0%</span>
+      </div>
+      <div class="quick-pct">
+        <span style="font-size:11px;color:var(--muted);align-self:center;margin-right:2px;">小比例快填：</span>
+        <button type="button" data-pct="1">1%</button>
+        <button type="button" data-pct="2">2%</button>
+        <button type="button" data-pct="3">3%</button>
+        <button type="button" data-pct="5">5%</button>
+      </div>
+    </div>
+
+    <div class="row3">
+      <div class="field">
+        <label>颜色</label>
+        <input type="text" id="fColor" placeholder="如：米白" />
+      </div>
+      <div class="field">
+        <label>尺码</label>
+        <input type="text" id="fSize" placeholder="如：M / 170 / 40" />
+      </div>
+      <div class="field">
+        <label>季节</label>
+        <input type="text" id="fSeason" placeholder="如：春秋" />
+      </div>
+    </div>
+
+    <!-- 量体数据：按类别自动切换上衣组 / 下装组 / 镜框规格 -->
+    <div class="field">
+      <label id="measureLabel">量体数据（cm，选填）</label>
+      <div class="measure-group" data-group="top" hidden>
+        <div class="measure-grid" id="mgTop"></div>
+      </div>
+      <div class="measure-group" data-group="bottom" hidden>
+        <div class="measure-grid" id="mgBottom"></div>
+      </div>
+      <div class="measure-group" data-group="frame" hidden>
+        <div class="measure-grid" id="mgFrame"></div>
+      </div>
+      <div class="measure-group" data-group="none" hidden>
+        <p class="hint" style="margin-top:0;">该类别无需上衣 / 下装量体数据，尺码填在上方「尺码」即可。</p>
+      </div>
+      <p class="hint">同码数不同批次会有差异，记录实测值方便判断合身度是否变化。</p>
+    </div>
+
+    <!-- 眼镜专属：框型 / 镜框材质 / 尺寸标注（镜框规格，不含镜片度数） -->
+    <div class="field" id="glassesSpec" hidden>
+      <label>镜框信息</label>
+      <div class="row2">
+        <div class="field">
+          <label>框型</label>
+          <select id="fFrameShape">
+            <option value="">未填</option>
+            <option value="全框">全框</option>
+            <option value="半框">半框</option>
+            <option value="无框">无框</option>
+            <option value="眉线框">眉线框</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>镜框材质</label>
+          <select id="fFrameMat">
+            <option value="">未填</option>
+            <option value="板材">板材</option>
+            <option value="金属">金属</option>
+            <option value="钛">钛</option>
+            <option value="不锈钢">不锈钢</option>
+            <option value="TR90">TR90</option>
+            <option value="混合">混合</option>
+          </select>
+        </div>
+      </div>
+      <div class="mcell">
+        <span>尺寸标注（镜片宽□鼻梁宽-镜腿长，自动合成）</span>
+        <input type="text" id="frameSizeLabel" readonly placeholder="—" />
+      </div>
+    </div>
+
+    <div class="row2">
+      <div class="field">
+        <label>适宜温度下限（℃）</label>
+        <input type="number" id="fTmin" value="18" min="-30" max="50" />
+      </div>
+      <div class="field">
+        <label>适宜温度上限（℃）</label>
+        <input type="number" id="fTmax" value="26" min="-30" max="50" />
+      </div>
+    </div>
+    <p class="hint" id="tempPreview">适宜 18 – 26℃</p>
+
+    <div class="field" style="margin-top:15px;">
+      <label>我的评价</label>
+      <div class="rate-input" id="rateInput">
+        <span class="rate-text" id="rateText">未评分</span>
+      </div>
+    </div>
+    <div class="field">
+      <label>评价内容</label>
+      <textarea id="fReview" rows="3" placeholder="版型、舒适度、搭配建议、缺点…"></textarea>
+    </div>
+    <div class="field">
+      <label>标签（逗号分隔）</label>
+      <input type="text" id="fTags" placeholder="如：通勤, 百搭, 易皱" />
+    </div>
+
+    <div class="field">
+      <label>商品链接</label>
+      <div style="display:flex;gap:8px;">
+        <input type="text" id="fUrl" placeholder="https://…（购买页 / 商品页）" style="flex:1;" />
+        <button class="btn" id="btnOpenUrl" type="button">打开</button>
+      </div>
+      <p class="hint">填写后卡片图片右上角会出现链接按钮。</p>
+    </div>
+
+    <div class="field">
+      <label>入库日期</label>
+      <input type="date" id="fDate" />
+      <p class="hint">首页仅在温度条右侧以极淡小字显示，不抢视觉重心。</p>
+    </div>
+
+    <div class="sheet-foot">
+      <button class="btn btn-danger" id="btnDelete" type="button">删除这件</button>
+      <div class="right">
+        <button class="btn" id="btnCancel" type="button">取消</button>
+        <button class="btn btn-primary" id="btnSave" type="button">保存</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     弹窗二：添加 / 编辑想买的衣服
+     ============================================================ -->
+<div class="modal" id="wishModal">
+  <div class="sheet" style="width:min(520px,100%);">
+    <h3 id="wishTitle">添加想买的衣服</h3>
+    <p class="sub">先记下来，合适的时候再决定；入手后可一键转入衣橱。</p>
+
+    <div class="row2">
+      <div class="field">
+        <label>名称 *</label>
+        <input type="text" id="wName" placeholder="如：深灰羊绒大衣" />
+      </div>
+      <div class="field">
+        <label>类别</label>
+        <select id="wCat">
+          <option value="tops">上装</option>
+          <option value="midlayer">中间层</option>
+          <option value="outerwear">外套</option>
+          <option value="bottoms">下装</option>
+          <option value="shoes">鞋履</option>
+          <option value="accessories">配饰</option>
+          <option value="glasses">眼镜</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row2">
+      <div class="field">
+        <label>预期价格（元）</label>
+        <input type="number" id="wPrice" placeholder="如：699" min="0" step="1" />
+      </div>
+      <div class="field">
+        <label>想要程度</label>
+        <div class="rate-input" id="wishRate">
+          <span class="rate-text" id="wishRateText">未评分</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>商品链接</label>
+      <div style="display:flex;gap:8px;">
+        <input type="text" id="wUrl" placeholder="https://…" style="flex:1;" />
+        <button class="btn" id="btnOpenWishUrl" type="button">打开</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>想买的理由 / 备注</label>
+      <textarea id="wNote" rows="3" placeholder="缺什么场合穿、和什么搭配、等什么价位入手…"></textarea>
+    </div>
+
+    <div class="field">
+      <label>记录日期</label>
+      <input type="date" id="wDate" />
+    </div>
+
+    <div class="sheet-foot">
+      <button class="btn btn-danger" id="btnDelWish" type="button">删除</button>
+      <div class="right">
+        <button class="btn" id="btnCancelWish" type="button">取消</button>
+        <button class="btn btn-primary" id="btnSaveWish" type="button">保存</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="outfitModal">
+  <div class="sheet" style="width:min(620px,100%);">
+    <h3 id="outfitTitle">新建搭配</h3>
+    <p class="sub">从衣橱里挑几件凑成一套，保存后按气温随时调用。</p>
+
+    <div class="row2">
+      <div class="field">
+        <label>搭配名称 *</label>
+        <input type="text" id="oName" placeholder="如：周一通勤" />
+      </div>
+      <div class="field">
+        <label>场合</label>
+        <select id="oOccasion">
+          <option value="通勤">通勤</option>
+          <option value="休闲">休闲</option>
+          <option value="正式">正式</option>
+          <option value="约会">约会</option>
+          <option value="运动">运动</option>
+          <option value="居家">居家</option>
+          <option value="旅行">旅行</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row2">
+      <div class="field">
+        <label>好看程度</label>
+        <div class="rate-input" id="outfitRate">
+          <span class="rate-text" id="outfitRateText">未评分</span>
+        </div>
+      </div>
+      <div class="field">
+        <label>创建日期</label>
+        <input type="date" id="oDate" />
+      </div>
+    </div>
+
+    <div class="field">
+      <label>这套穿什么 <span id="pickCount" style="color:var(--faint);font-weight:400;">已选 0 件</span></label>
+      <div class="pick-summary" id="pickSummary"></div>
+      <p id="pickTemp" style="font-size:11.5px;color:var(--muted);margin:7px 2px 0;line-height:1.5;"></p>
+      <div class="pick-cats" id="pickCats"></div>
+      <div class="pick-grid" id="pickGrid"></div>
+    </div>
+
+    <div class="field">
+      <label>搭配备注</label>
+      <textarea id="oNote" rows="2" placeholder="适合什么天气、见谁、配什么包…"></textarea>
+    </div>
+
+    <div class="sheet-foot">
+      <button class="btn btn-danger" id="btnDelOutfit" type="button">删除</button>
+      <div class="right">
+        <button class="btn" id="btnCancelOutfit" type="button">取消</button>
+        <button class="btn btn-primary" id="btnSaveOutfit" type="button">保存搭配</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+ * 一、常量与基础工具
+ * ============================================================ */
+
+// 类别元数据：中文名 + 线框图标（viewBox 0 0 32 32）
+const CATEGORY_META = {
+  tops:        { label:'上装',   path:'M11 4 L21 4 L27 8 L24 13 L21 11 L21 28 L11 28 L11 11 L8 13 L5 8 Z' },
+  midlayer:    { label:'中间层', path:'M11 5 L16 8 L21 5 L26 7 L27 13 L24 14 L24 28 L8 28 L8 14 L5 13 L6 7 Z M16 8 V28' },
+  outerwear:   { label:'外套',   path:'M12 4 L16 8 L20 4 L25 6 L28 12 L25 14 L25 28 L7 28 L7 14 L4 12 L7 6 Z' },
+  bottoms:     { label:'下装',   path:'M9 4 H23 L25 28 H19 L16 14 L13 28 H7 Z' },
+  shoes:       { label:'鞋履',   path:'M4 24 C4 21 8 19 12 16 L15 13 L19 16 L26 20 L29 22 V25 H4 Z' },
+  accessories: { label:'配饰',   path:'M9 12 H23 V28 H9 Z M13 12 V9 A3 3 0 0 1 19 9 V12' },
+  glasses:     { label:'眼镜',   path:'M4 13 H13 V19 H9 A3 3 0 0 1 6 16 Z M19 13 H28 V16 A3 3 0 0 1 25 19 H21 Z M13 15 H19' }
+};
+
+// 材质滚轮可选项
+const MATERIALS = [
+  '棉','亚麻','羊毛','羊绒','真丝','莫代尔','粘胶纤维',
+  '涤纶','锦纶','氨纶','腈纶','醋酸纤维','皮革','牛仔布','羽绒','其他'
+];
+
+// 量体字段：上衣组 / 下装组，key 各自独立互不冲突
+const MEASURE_GROUPS = {
+  top: {
+    label:'上衣量体',
+    fields:[
+      { key:'shoulder',     label:'肩宽' },
+      { key:'armGirth',     label:'臂围' },
+      { key:'neck',         label:'领围' },
+      { key:'sleeveTiger',  label:'袖长(虎口)' },
+      { key:'sleeveBone',   label:'袖长(骨头)' },
+      { key:'bust',         label:'胸围' },
+      { key:'wrist',        label:'手腕围' },
+      { key:'midWaist',     label:'中腰' },
+      { key:'belly',        label:'腹围' },
+      { key:'bodyLength',   label:'衣长' },
+      { key:'sleeveWidth',  label:'袖肥' },
+      { key:'vestLength',   label:'马甲长' }
+    ]
+  },
+  bottom: {
+    label:'下装量体',
+    fields:[
+      { key:'pantWaist',    label:'裤围' },
+      { key:'thigh',        label:'大腿围' },
+      { key:'highWaist',    label:'高腰' },
+      { key:'midWaist',     label:'中腰' },
+      { key:'waist',        label:'腰围' },
+      { key:'rise',         label:'横档' },
+      { key:'hip',          label:'臀围' },
+      { key:'pantLength',   label:'裤长' },
+      { key:'footLength',   label:'脚长' },
+      { key:'knee',         label:'膝盖' },
+      { key:'calf',         label:'小腿' },
+      { key:'hem',          label:'脚口' }
+    ]
+  },
+  frame: {
+    label:'镜框规格',
+    unit:'mm',
+    fields:[
+      { key:'frameWidth',   label:'镜框总宽' },
+      { key:'lensWidth',    label:'镜片宽' },
+      { key:'lensHeight',   label:'镜片高' },
+      { key:'bridge',       label:'鼻梁宽' },
+      { key:'temple',       label:'镜腿长' },
+      { key:'weight',       label:'重量(g)' }
+    ]
+  }
+};
+
+// 哪些类别显示上衣量体 / 下装量体 / 镜框规格
+const CAT_MEASURE = {
+  tops:'top', midlayer:'top', outerwear:'top',
+  bottoms:'bottom', shoes:'none', accessories:'none',
+  glasses:'frame'
+};
+
+// 温度刻度范围（用于温度条）
+const TEMP_RANGE = { min:-10, max:35 };
+
+// 存储键（v4）；读取时兼容 v3 / v2 / v1
+const STORE_KEY = 'marvis-wardrobe-v4';
+const LEGACY_KEYS = ['marvis-wardrobe-v3', 'marvis-wardrobe-v2', 'marvis-wardrobe-v1'];
+
+const $ = sel => document.querySelector(sel);
+
+let toastTimer = null;
+function toast(msg){
+  const el = $('#toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 1900);
+}
+
+const uid = () => 'i-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+function toDateInput(d){
+  const dt = new Date(d);
+  if (isNaN(dt)) return '';
+  const p = n => String(n).padStart(2, '0');
+  return `${dt.getFullYear()}-${p(dt.getMonth() + 1)}-${p(dt.getDate())}`;
+}
+function toDateLabel(d){
+  const dt = new Date(d);
+  if (isNaN(dt)) return '';
+  const p = n => String(n).padStart(2, '0');
+  return `${dt.getFullYear()}.${p(dt.getMonth() + 1)}.${p(dt.getDate())}`;
+}
+function escapeHTML(s){
+  return String(s == null ? '' : s).replace(/[&<>"']/g, m =>
+    ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m]));
+}
+
+/* ============================================================
+ * 二、数据层
+ * ============================================================ */
+
+// 示例衣物（materials 支持任意整数百分比，如氨纶 2%）
+const DEMO_ITEMS = [
+  { id:'demo-1', name:'米白亚麻衬衫', category:'tops', color:'米白', size:'M', season:'春/夏',
+    materials:[{name:'亚麻',pct:70},{name:'棉',pct:30}],
+    measure:{ top:{ shoulder:44, bust:104, bodyLength:72, sleeveTiger:60, neck:39 } },
+    tempMin:20, tempMax:30, rating:5, review:'透气挺括，通勤和度假都能穿。', tags:['通勤','百搭'],
+    url:'', createdAt:'2025-04-12', tone:'#e6ded0' },
+  { id:'demo-2', name:'深灰羊毛大衣', category:'outerwear', color:'深灰', size:'L', season:'冬',
+    materials:[{name:'羊毛',pct:80},{name:'锦纶',pct:20}],
+    measure:{ top:{ shoulder:46, bust:112, bodyLength:104, sleeveBone:62 } },
+    tempMin:-2, tempMax:12, rating:4, review:'版型利落，内搭高领最合适。', tags:['正式'],
+    url:'', createdAt:'2023-11-05', tone:'#d7d5d1' },
+  { id:'demo-3', name:'藏青直筒牛仔', category:'bottoms', color:'藏青', size:'28', season:'四季',
+    materials:[{name:'棉',pct:98},{name:'氨纶',pct:2}],
+    measure:{ bottom:{ waist:74, hip:98, pantLength:102, thigh:58, hem:18 } },
+    tempMin:8, tempMax:24, rating:5, review:'四季主力，洗后不变形。', tags:['百搭'],
+    url:'', createdAt:'2024-03-20', tone:'#ccd2da' },
+  { id:'demo-4', name:'黑色细针织衫', category:'midlayer', color:'黑', size:'M', season:'秋/冬',
+    materials:[{name:'羊毛',pct:50},{name:'粘胶纤维',pct:50}],
+    measure:{ top:{ shoulder:42, bust:100, bodyLength:64, sleeveBone:58 } },
+    tempMin:8, tempMax:18, rating:4, review:'贴身穿不扎，穿久了略起球。', tags:['内搭'],
+    url:'', createdAt:'2025-10-02', tone:'#d2cfcb' },
+  { id:'demo-5', name:'燕麦色风衣', category:'outerwear', color:'燕麦', size:'M', season:'春/秋',
+    materials:[{name:'棉',pct:65},{name:'涤纶',pct:35}],
+    measure:{ top:{ shoulder:45, bust:108, bodyLength:96 } },
+    tempMin:12, tempMax:22, rating:4, review:'垂坠感好，雨天略怕脏。', tags:['通勤'],
+    url:'', createdAt:'2024-09-28', tone:'#e4dccb' },
+  { id:'demo-6', name:'白色皮质板鞋', category:'shoes', color:'白', size:'40', season:'四季',
+    materials:[{name:'皮革',pct:100}],
+    measure:{},
+    tempMin:5, tempMax:30, rating:3, review:'百搭，鞋头容易有折痕。', tags:['休闲'],
+    url:'', createdAt:'2025-05-16', tone:'#eae6dd' },
+  { id:'demo-7', name:'棕色托特包', category:'accessories', color:'棕', size:'均码', season:'四季',
+    materials:[{name:'皮革',pct:100}],
+    measure:{},
+    tempMin:0, tempMax:34, rating:5, review:'容量大，能装 14 寸电脑。', tags:['通勤'],
+    url:'', createdAt:'2024-01-08', tone:'#dbc7ac' },
+  { id:'demo-8', name:'浅蓝牛仔外套', category:'midlayer', color:'浅蓝', size:'M', season:'春/秋',
+    materials:[{name:'棉',pct:100}],
+    measure:{ top:{ shoulder:45, bust:106, bodyLength:68, sleeveBone:60 } },
+    tempMin:15, tempMax:25, rating:4, review:'春秋过渡季必备。', tags:['休闲'],
+    url:'', createdAt:'2026-03-09', tone:'#d3dde4' },
+  { id:'demo-9', name:'黑色板材全框眼镜', category:'glasses', color:'黑', size:'52□18-145', season:'四季',
+    materials:[{name:'醋酸纤维',pct:100}],
+    measure:{ frame:{ frameWidth:138, lensWidth:52, lensHeight:42, bridge:18, temple:145, weight:24 } },
+    frame:{ shape:'全框', material:'板材' },
+    tempMin:5, tempMax:30, rating:4, review:'日常通勤戴，镜腿稍紧。', tags:['通勤'],
+    url:'', createdAt:'2025-12-18', tone:'#d8d5d0' }
+];
+
+// 示例想买清单
+const DEMO_WISH = [
+  { id:'w-1', name:'深灰羊绒大衣', category:'outerwear', price:1680, rating:5,
+    url:'', note:'现有羊毛大衣偏薄，冬天通勤不够保暖；等年末折扣入手。', createdAt:'2026-11-20' },
+  { id:'w-2', name:'黑色直筒西裤', category:'bottoms', price:399, rating:4,
+    url:'', note:'缺一条正式场合的裤子，选含羊毛混纺的垂坠款。', createdAt:'2026-11-28' }
+];
+
+// 示例搭配（itemIds 指向上面 8 件示例衣物）
+const DEMO_OUTFITS = [
+  { id:'o-1', name:'周一通勤', occasion:'通勤', rating:5,
+    itemIds:['demo-1','demo-4','demo-3','demo-6','demo-7'],
+    note:'衬衫配直筒牛仔，托特包装得下电脑，见面不失礼。',
+    createdAt:'2026-11-24', wearCount:3, lastWorn:'' },
+  { id:'o-2', name:'周末休闲', occasion:'休闲', rating:4,
+    itemIds:['demo-4','demo-8','demo-3','demo-6'],
+    note:'牛仔外套叠穿针织，早晚温差大时刚好。',
+    createdAt:'2026-11-30', wearCount:1, lastWorn:'' },
+  { id:'o-3', name:'降温出差', occasion:'正式', rating:4,
+    itemIds:['demo-4','demo-2','demo-3','demo-7'],
+    note:'大衣压场，内搭深色针织，机场到会议室都合适。',
+    createdAt:'2026-12-02', wearCount:0, lastWorn:'' }
+];
+
+// 全局状态：衣物 + 想买
+let state = { version:4, wardrobeName:'我的数字衣橱', updatedAt:'', items:[], wish:[], outfits:[] };
+
+// 单件衣物归一化（兼容旧版 material 字符串、缺失 measure 等）
+function normalizeItem(it){
+  let materials = [];
+  if (Array.isArray(it.materials) && it.materials.length) {
+    materials = it.materials.map(m => ({ name: m.name || '其他', pct: Number(m.pct) || 0 }));
+  } else if (it.material) {
+    materials = [{ name: it.material, pct:100 }];
+  }
+  // 量体：保证 top / bottom / frame 三个对象存在
+  const measure = { top:{}, bottom:{}, frame:{} };
+  if (it.measure) {
+    Object.keys(MEASURE_GROUPS).forEach(g => {
+      const src = it.measure[g] || {};
+      MEASURE_GROUPS[g].fields.forEach(f => {
+        const v = src[f.key];
+        if (v !== '' && v != null && !Number.isNaN(Number(v))) measure[g][f.key] = Number(v);
+      });
+    });
+  }
+  return {
+    id: it.id || uid(),
+    name: it.name || '未命名',
+    category: CATEGORY_META[it.category] ? it.category : 'tops',
+    color: it.color || '',
+    size: it.size || '',
+    season: it.season || '',
+    materials,
+    measure,
+    frame: { shape: it.frame?.shape || '', material: it.frame?.material || '' },
+    tempMin: Number(it.tempMin ?? 18),
+    tempMax: Number(it.tempMax ?? 26),
+    rating: Number(it.rating ?? 0),
+    review: it.review || '',
+    tags: Array.isArray(it.tags) ? it.tags : [],
+    url: it.url || '',
+    createdAt: it.createdAt || toDateInput(Date.now()),
+    image: it.image || null,
+    tone: it.tone || '#e6ded0',
+    auto: it.auto || null
+  };
+}
+
+// 想买条目归一化
+function normalizeWish(w){
+  return {
+    id: w.id || 'w-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+    name: w.name || '未命名',
+    category: CATEGORY_META[w.category] ? w.category : 'tops',
+    price: w.price === '' || w.price == null ? null : Number(w.price),
+    rating: Number(w.rating ?? 0),
+    url: w.url || '',
+    note: w.note || '',
+    createdAt: w.createdAt || toDateInput(Date.now())
+  };
+}
+
+// 搭配条目归一化
+function normalizeOutfit(o){
+  const ids = Array.isArray(o.itemIds) ? o.itemIds.filter(x => typeof x === 'string') : [];
+  return {
+    id: o.id || 'o-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+    name: o.name || '未命名搭配',
+    occasion: o.occasion || '日常',
+    itemIds: [...new Set(ids)],
+    rating: Number(o.rating ?? 0),
+    note: o.note || '',
+    createdAt: o.createdAt || toDateInput(Date.now()),
+    wearCount: Number(o.wearCount ?? 0),
+    lastWorn: o.lastWorn || ''
+  };
+}
+
+// 读取本地数据：依次尝试 v4 / v3 / v2 / v1，全部失败则载入示例
+function loadState(){
+  let raw = null;
+  try {
+    raw = localStorage.getItem(STORE_KEY);
+    if (!raw) {
+      for (const k of LEGACY_KEYS) {
+        const v = localStorage.getItem(k);
+        if (v) { raw = v; break; }
+      }
+    }
+  } catch (e) { console.warn('本地存储不可用，本次数据仅存在于内存中', e); }
+
+  if (raw) {
+    try {
+      const data = JSON.parse(raw);
+      const arr = Array.isArray(data) ? data : data.items;
+      if (Array.isArray(arr)) {
+        state = {
+          version:4,
+          wardrobeName: data.wardrobeName || '我的数字衣橱',
+          updatedAt: data.updatedAt || '',
+          items: arr.map(normalizeItem),
+          wish: Array.isArray(data.wish) ? data.wish.map(normalizeWish) : [],
+          outfits: Array.isArray(data.outfits)
+            ? data.outfits.filter(o => o && o.name).map(normalizeOutfit) : []
+        };
+        return;
+      }
+    } catch (e) { console.warn('本地数据解析失败，回退示例数据', e); }
+  }
+
+  state = {
+    version:4,
+    wardrobeName:'我的数字衣橱',
+    updatedAt:new Date().toISOString(),
+    items: DEMO_ITEMS.map(normalizeItem),
+    wish: DEMO_WISH.map(normalizeWish),
+    outfits: DEMO_OUTFITS.map(normalizeOutfit)
+  };
+  saveState();
+}
+
+function saveState(){
+  state.updatedAt = new Date().toISOString();
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+  catch (e) {
+    console.warn('保存失败', e);
+    toast('本地存储空间不足，建议导出备份后清理图片');
+  }
+}
+
+/* ============================================================
+ * 三、衣橱：筛选与渲染
+ * ============================================================ */
+let filters = { category:'all', band:'all', keyword:'', suitToday:false };
+
+// 材质文本：棉 65% · 涤纶 35%
+function materialsText(materials){
+  if (!materials || !materials.length) return '';
+  return materials.map(m => `${m.name} ${m.pct}%`).join(' · ');
+}
+
+// 量体摘要：取该件衣物所属组的前 3 个有值字段，例如「肩宽44 胸围104 衣长72」
+// 眼镜特殊：优先输出尺寸标注「镜片宽□鼻梁宽-镜腿长」，如 52□18-145，再拼框型
+function measureSummary(it){
+  const g = CAT_MEASURE[it.category];
+  if (!g || g === 'none') return '';
+
+  if (it.category === 'glasses') {
+    const f = it.measure?.frame || {};
+    const has = k => f[k] !== undefined && f[k] !== null && f[k] !== '';
+    const parts = [];
+    if (has('lensWidth') && has('bridge') && has('temple')) {
+      parts.push(`${f.lensWidth}□${f.bridge}-${f.temple}`);
+    } else {
+      const head = MEASURE_GROUPS.frame.fields
+        .filter(x => x.key !== 'weight')
+        .map(x => ({ label:x.label, v: f[x.key] }))
+        .filter(x => x.v !== undefined && x.v !== null && x.v !== '')
+        .slice(0, 2)
+        .map(x => `${x.label}${x.v}mm`);
+      parts.push(...head);
+    }
+    if (it.frame?.shape) parts.push(it.frame.shape);
+    return parts.join(' · ');
+  }
+
+  const vals = MEASURE_GROUPS[g].fields
+    .map(f => ({ label:f.label, v: it.measure?.[g]?.[f.key] }))
+    .filter(x => x.v !== undefined && x.v !== null && x.v !== '')
+    .slice(0, 3)
+    .map(x => `${x.label}${x.v}`);
+  return vals.join(' · ');
+}
+
+function visibleItems(){
+  const curTemp = Number($('#curTemp').value);
+  return state.items.filter(it => {
+    if (filters.category !== 'all' && it.category !== filters.category) return false;
+
+    if (filters.band !== 'all') {
+      const mid = (Number(it.tempMin) + Number(it.tempMax)) / 2;
+      if (filters.band === 'hot'  && mid < 25) return false;
+      if (filters.band === 'warm' && (mid < 18 || mid >= 25)) return false;
+      if (filters.band === 'cool' && (mid < 10 || mid >= 18)) return false;
+      if (filters.band === 'cold' && mid >= 10) return false;
+    }
+
+    if (filters.suitToday && (curTemp < it.tempMin || curTemp > it.tempMax)) return false;
+
+    if (filters.keyword) {
+      const hay = [
+        it.name, it.color, it.size, it.season, it.review,
+        materialsText(it.materials), (it.tags || []).join(' '),
+        CATEGORY_META[it.category]?.label || ''
+      ].join(' ').toLowerCase();
+      if (!hay.includes(filters.keyword.toLowerCase())) return false;
+    }
+    return true;
+  });
+}
+
+// 缩略图（含商品链接小按钮）
+function thumbHTML(item, ctx){
+  const meta = CATEGORY_META[item.category] || CATEGORY_META.tops;
+  const cloth = item.image
+    ? `<img src="${item.image}" alt="" />`
+    : `<svg class="cloth" viewBox="0 0 32 32" fill="none" stroke="#8a6a45" stroke-width="1.4"
+            stroke-linejoin="round" stroke-linecap="round"><path d="${meta.path}" /></svg>`;
+  const link = item.url
+    ? `<a class="link-dot" href="${escapeHTML(item.url)}" target="_blank" rel="noopener"
+           title="打开商品链接" data-link="1">
+         <svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/>
+         <path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>
+       </a>`
+    : '';
+  const bg = item.image ? '' : `background:linear-gradient(160deg,${item.tone || '#e6ded0'},#f7f4ee)`;
+  return `<div class="thumb" style="${bg}">${cloth}${link}</div>`;
+}
+
+function starsHTML(rating, size){
+  let out = '<div class="stars">';
+  for (let i = 1; i <= 5; i++) {
+    out += `<svg viewBox="0 0 24 24" class="${i <= rating ? 's-on' : 's-off'}"
+      ${size ? `style="width:${size}px;height:${size}px"` : ''}>
+      <path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.2 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z"/></svg>`;
+  }
+  return out + '</div>';
+}
+
+// 温度条 + 极淡的入库日期
+function tempBarHTML(it){
+  const toPct = t => Math.max(0, Math.min(100, ((t - TEMP_RANGE.min) / (TEMP_RANGE.max - TEMP_RANGE.min)) * 100));
+  const left  = toPct(Math.min(it.tempMin, it.tempMax));
+  const width = Math.max(4, toPct(Math.max(it.tempMin, it.tempMax)) - left);
+  return `<div class="tempbar"><i style="left:${left}%;width:${width}%"></i></div>
+          <div class="temp-label">
+            <span>适宜 <b>${it.tempMin} – ${it.tempMax}℃</b></span>
+            <span class="card-date" title="入库日期：${it.createdAt}">${toDateLabel(it.createdAt)}</span>
+          </div>`;
+}
+
+function render(){
+  const list = visibleItems();
+  const grid = $('#grid');
+
+  grid.innerHTML = list.length
+    ? list.map(it => {
+        const ms = measureSummary(it);
+        return `<article class="card" data-id="${it.id}">
+          ${thumbHTML(it)}
+          <div class="card-body">
+            <div class="card-top">
+              <span class="card-name">${escapeHTML(it.name)}</span>
+              <span class="card-cat">${CATEGORY_META[it.category]?.label || ''}</span>
+            </div>
+            <div class="card-mat">${escapeHTML(materialsText(it.materials)) || '&nbsp;'}</div>
+            ${ms ? `<div class="card-measure">${escapeHTML(ms)}</div>` : ''}
+            ${tempBarHTML(it)}
+            ${starsHTML(Number(it.rating) || 0)}
+            <p class="card-review">${escapeHTML(it.review || '暂无评价')}</p>
+          </div>
+        </article>`;
+      }).join('')
+    : `<div class="empty">没有符合条件的衣物<br />
+         <span style="font-size:12px;">点击右上角「+ 添加衣物」开始整理你的衣橱</span></div>`;
+
+  const catLabel = filters.category === 'all' ? '全部衣物' : CATEGORY_META[filters.category].label;
+  $('#pageTitle').textContent = catLabel;
+  $('#pageSub').textContent = `共 ${list.length} 件`;
+
+  document.querySelectorAll('#catList .chip').forEach(el => {
+    const c = el.dataset.cat;
+    el.querySelector('.num').textContent =
+      c === 'all' ? state.items.length : state.items.filter(i => i.category === c).length;
+  });
+
+  $('#cntCloset').textContent = state.items.length;
+  $('#cntWish').textContent = state.wish.length;
+}
+
+/* ============================================================
+ * 四、想买清单：渲染
+ * ============================================================ */
+let wishKeyword = '';
+
+function renderWish(){
+  const kw = wishKeyword.toLowerCase();
+  const list = state.wish
+    .filter(w => !kw || [w.name, w.note, CATEGORY_META[w.category]?.label || ''].join(' ').toLowerCase().includes(kw))
+    // 想要程度高的排前面，同级按记录日期倒序
+    .sort((a, b) => (b.rating - a.rating) || String(b.createdAt).localeCompare(String(a.createdAt)));
+
+  const grid = $('#wishGrid');
+  grid.innerHTML = list.length
+    ? list.map(w => `
+      <article class="card" data-wid="${w.id}">
+        ${thumbHTML({ ...w, tone:'#e9e2d4' })}
+        <div class="card-body">
+          <div class="card-top">
+            <span class="card-name">${escapeHTML(w.name)}</span>
+            <span class="card-cat">${CATEGORY_META[w.category]?.label || ''}</span>
+          </div>
+          <div class="wish-price">${w.price != null && w.price !== '' ? '¥ ' + Number(w.price).toLocaleString() : '未定价'}</div>
+          ${starsHTML(Number(w.rating) || 0)}
+          <p class="wish-note">${escapeHTML(w.note || '暂无备注')}</p>
+          <div class="wish-actions">
+            <button class="btn btn-sm" data-buy="1" type="button">已入手 →</button>
+            <button class="btn btn-sm btn-danger" data-delwish="1" type="button">删除</button>
+          </div>
+        </div>
+      </article>`).join('')
+    : `<div class="empty">清单还是空的<br />
+         <span style="font-size:12px;">点击右上角「+ 想买的衣服」记录第一个想法</span></div>`;
+
+  $('#wishSub').textContent = `共 ${list.length} 件` +
+    (list.length ? ` · 预期总价 ¥ ${state.wish.reduce((s, w) => s + (Number(w.price) || 0), 0).toLocaleString()}` : '');
+
+  $('#cntWish').textContent = state.wish.length;
+  $('#cntCloset').textContent = state.items.length;
+}
+
+/* ============================================================
+ * 五、衣橱弹窗
+ * ============================================================ */
+const modal = $('#modal');
+let editingId = null;
+let currentImage = null;
+let currentRating = 0;
+
+// 星级输入（可点击）
+function renderRateInput(boxSel, textSel, value, onChange){
+  const box = $(boxSel);
+  box.querySelectorAll('svg').forEach(n => n.remove());
+  for (let i = 1; i <= 5; i++) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.innerHTML = `<path class="${i <= value ? 's-on' : 's-off'}"
+      d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.2 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z"/>`;
+    svg.addEventListener('click', () => { onChange(i); });
+    box.appendChild(svg);
+  }
+  $(textSel).textContent = value ? `${value} 星` : '未评分';
+}
+
+/* ---------- 材质行 ---------- */
+function addMatRow(name, pct){
+  const row = document.createElement('div');
+  row.className = 'mat-row';
+
+  // 材质滚轮
+  const selName = document.createElement('select');
+  selName.className = 'mat-name';
+  selName.innerHTML = MATERIALS.map(m =>
+    `<option value="${m}" ${m === name ? 'selected' : ''}>${m}</option>`).join('');
+
+  // 百分比：数字输入，1% 的精度（氨纶 2% 这类也能填）
+  const wrap = document.createElement('div');
+  wrap.className = 'pct-wrap';
+  const inp = document.createElement('input');
+  inp.type = 'number';
+  inp.className = 'mat-pct';
+  inp.min = 0; inp.max = 100; inp.step = 1;
+  inp.value = (pct === 0 || pct) ? pct : 100;
+  const unit = document.createElement('i');
+  unit.textContent = '%';
+  wrap.append(inp, unit);
+
+  const del = document.createElement('button');
+  del.type = 'button';
+  del.className = 'mat-del';
+  del.textContent = '×';
+  del.title = '删除这个材质';
+  del.addEventListener('click', () => {
+    if ($('#matList').children.length <= 1) { toast('至少保留一项材质'); return; }
+    row.remove();
+    updateMatSum();
+  });
+
+  row.append(selName, wrap, del);
+  $('#matList').appendChild(row);
+
+  selName.addEventListener('change', updateMatSum);
+  inp.addEventListener('input', updateMatSum);
+  updateMatSum();
+
+  return inp; // 返回输入框，便于小比例快填时定位
+}
+
+// 合计百分比
+function updateMatSum(){
+  const rows = [...$('#matList').querySelectorAll('.mat-row')];
+  const total = rows.reduce((s, r) => s + (Number(r.querySelector('.mat-pct').value) || 0), 0);
+  const el = $('#matSum');
+  el.textContent = `合计 ${total}%` + (total === 100 ? '' : '（建议调到 100%）');
+  el.classList.toggle('bad', total !== 100);
+}
+
+function collectMaterials(){
+  return [...$('#matList').querySelectorAll('.mat-row')].map(r => ({
+    name: r.querySelector('.mat-name').value,
+    pct: Number(r.querySelector('.mat-pct').value) || 0
+  }));
+}
+
+/* ---------- 量体网格 ---------- */
+function buildMeasureInputs(){
+  ['top','bottom','frame'].forEach(g => {
+    const box = g === 'top' ? $('#mgTop') : (g === 'bottom' ? $('#mgBottom') : $('#mgFrame'));
+    if (!box) return;
+    box.innerHTML = MEASURE_GROUPS[g].fields.map(f => `
+      <label class="mcell">
+        <span>${f.label}</span>
+        <input type="number" step="${g === 'frame' && f.key === 'weight' ? '0.1' : '0.5'}" data-g="${g}" data-k="${f.key}" placeholder="—" />
+      </label>`).join('');
+  });
+}
+
+// 由镜片宽 / 鼻梁宽 / 镜腿长 合成尺寸标注，例如 52□18-145
+function updateFrameSizeLabel(){
+  const el = $('#frameSizeLabel');
+  if (!el) return;
+  const get = k => {
+    const inp = document.querySelector(`#mgFrame input[data-k="${k}"]`);
+    const raw = inp ? String(inp.value).trim() : '';
+    return raw === '' || Number.isNaN(Number(raw)) ? '' : raw;
+  };
+  const lw = get('lensWidth'), bd = get('bridge'), tp = get('temple');
+  el.value = (lw && bd && tp) ? `${lw}□${bd}-${tp}` : '—';
+}
+
+// 按类别切换显示哪一组量体（眼镜另显示镜框信息区）
+function syncMeasureVisibility(cat){
+  const g = CAT_MEASURE[cat] || 'none';
+  document.querySelectorAll('.measure-group').forEach(el => {
+    el.hidden = el.dataset.group !== g;
+  });
+  const spec = $('#glassesSpec');
+  if (spec) spec.hidden = (cat !== 'glasses');
+  const label = $('#measureLabel');
+  if (label) label.textContent = (cat === 'glasses') ? '镜框规格（mm / g，选填）' : '量体数据（cm，选填）';
+  updateFrameSizeLabel();
+}
+
+function fillMeasure(measure){
+  document.querySelectorAll('.mcell input[data-g]').forEach(inp => {
+    const v = measure?.[inp.dataset.g]?.[inp.dataset.k];
+    inp.value = (v === undefined || v === null || v === '') ? '' : v;
+  });
+}
+
+function collectMeasure(){
+  const out = { top:{}, bottom:{}, frame:{} };
+  document.querySelectorAll('.mcell input[data-g]').forEach(inp => {
+    const raw = inp.value.trim();
+    if (raw !== '' && !Number.isNaN(Number(raw))) out[inp.dataset.g][inp.dataset.k] = Number(raw);
+  });
+  return out;
+}
+
+/* ---------- 打开 / 关闭 / 保存 ---------- */
+function openSheet(item){
+  editingId = item ? item.id : null;
+  currentImage = item?.image || null;
+  currentRating = Number(item?.rating || 0);
+
+  $('#sheetTitle').textContent = item ? '编辑衣物' : '添加衣物';
+  $('#fName').value   = item?.name || '';
+  $('#fCat').value    = item?.category || 'tops';
+  $('#fColor').value  = item?.color || '';
+  $('#fSize').value   = item?.size || '';
+  $('#fSeason').value = item?.season || '';
+  $('#fTmin').value   = item?.tempMin ?? 18;
+  $('#fTmax').value   = item?.tempMax ?? 26;
+  $('#fReview').value = item?.review || '';
+  $('#fTags').value   = (item?.tags || []).join(', ');
+  $('#fUrl').value    = item?.url || '';
+  $('#fDate').value   = item?.createdAt || toDateInput(Date.now());
+  $('#btnDelete').style.visibility = item ? 'visible' : 'hidden';
+
+  // 材质行
+  $('#matList').innerHTML = '';
+  const mats = (item?.materials && item.materials.length) ? item.materials : [{ name:'棉', pct:100 }];
+  mats.forEach(m => addMatRow(m.name, m.pct));
+
+  // 量体：先填充，再按类别显示对应组
+  fillMeasure(item?.measure);
+  $('#fFrameShape').value = item?.frame?.shape || '';
+  $('#fFrameMat').value   = item?.frame?.material || '';
+  syncMeasureVisibility($('#fCat').value);
+  updateFrameSizeLabel();
+
+  // 星级：点击后重绘
+  bindClosetRate(currentRating);
+
+  renderImgPreview();
+  updateTempPreview();
+  afResetState(!!(item && item.materials && item.materials.length));
+
+  modal.classList.add('open');
+  setTimeout(() => $('#fName').focus(), 60);
+}
+
+// 安全重绘衣橱星级（避免 arguments.callee）
+function bindClosetRate(value){
+  renderRateInput('#rateInput', '#rateText', value, v => {
+    currentRating = v;
+    bindClosetRate(currentRating);
+  });
+}
+
+function closeSheet(){ modal.classList.remove('open'); }
+
+function renderImgPreview(){
+  $('#imgPreview').innerHTML = currentImage ? `<img src="${currentImage}" alt="预览" />` : '无图';
+}
+function updateTempPreview(){
+  $('#tempPreview').textContent = `适宜 ${$('#fTmin').value} – ${$('#fTmax').value}℃`;
+}
+
+function saveItem(){
+  const name = $('#fName').value.trim();
+  if (!name) { toast('请先填写衣物名称'); $('#fName').focus(); return; }
+
+  let tmin = Number($('#fTmin').value);
+  let tmax = Number($('#fTmax').value);
+  if (Number.isNaN(tmin) || Number.isNaN(tmax)) { tmin = 18; tmax = 26; }
+  if (tmin > tmax) [tmin, tmax] = [tmax, tmin];
+
+  const payload = {
+    name,
+    category: $('#fCat').value,
+    color: $('#fColor').value.trim(),
+    size: $('#fSize').value.trim(),
+    season: $('#fSeason').value.trim(),
+    materials: collectMaterials(),
+    measure: collectMeasure(),
+    frame: { shape: $('#fFrameShape').value, material: $('#fFrameMat').value },
+    tempMin: tmin,
+    tempMax: tmax,
+    rating: currentRating,
+    review: $('#fReview').value.trim(),
+    tags: $('#fTags').value.split(/[,，]/).map(s => s.trim()).filter(Boolean),
+    url: $('#fUrl').value.trim(),
+    createdAt: $('#fDate').value || toDateInput(Date.now()),
+    image: currentImage || null,
+    tone: '#e6ded0',
+    auto: (afApplied.size || afApplied.materials) ? {
+      source: afSource,
+      sizeApplied: afApplied.size,
+      materialsApplied: afApplied.materials,
+      size: $('#fSize').value.trim(),
+      materials: collectMaterials(),
+      raw: afRawText.slice(0, 160),
+      at: toDateInput(Date.now())
+    } : null
+  };
+
+  if (editingId) {
+    const idx = state.items.findIndex(i => i.id === editingId);
+    if (idx > -1) state.items[idx] = { ...state.items[idx], ...payload, updatedAt: new Date().toISOString() };
+    toast('已保存修改');
+  } else {
+    state.items.unshift({ id: uid(), addedAt: new Date().toISOString(), ...payload });
+    toast('已添加衣物');
+  }
+  saveState();
+  closeSheet();
+  render();
+  renderOutfits();   // 衣物信息变更后，搭配卡片同步刷新
+}
+
+function deleteItem(){
+  if (!editingId) return;
+  const item = state.items.find(i => i.id === editingId);
+  if (!confirm(`确定删除「${item?.name || '这件衣物'}」吗？此操作不可撤销。`)) return;
+  const goneId = editingId;
+  state.items = state.items.filter(i => i.id !== goneId);
+  // 同步从所有搭配中移除该件，避免出现空引用
+  state.outfits.forEach(o => { o.itemIds = (o.itemIds || []).filter(x => x !== goneId); });
+  saveState();
+  closeSheet();
+  render();
+  renderOutfits();
+  toast('已删除，相关搭配已同步更新');
+}
+
+/* ============================================================
+ * 六、想买弹窗
+ * ============================================================ */
+const wishModal = $('#wishModal');
+let editingWishId = null;
+let wishRating = 0;
+
+function bindWishRate(value){
+  renderRateInput('#wishRate', '#wishRateText', value, v => {
+    wishRating = v;
+    bindWishRate(wishRating);
+  });
+}
+
+function openWishSheet(w){
+  editingWishId = w ? w.id : null;
+  wishRating = Number(w?.rating || 0);
+
+  $('#wishTitle').textContent = w ? '编辑想买的衣服' : '添加想买的衣服';
+  $('#wName').value  = w?.name || '';
+  $('#wCat').value   = w?.category || 'tops';
+  $('#wPrice').value = (w?.price === null || w?.price === undefined) ? '' : w.price;
+  $('#wUrl').value   = w?.url || '';
+  $('#wNote').value  = w?.note || '';
+  $('#wDate').value  = w?.createdAt || toDateInput(Date.now());
+  $('#btnDelWish').style.visibility = w ? 'visible' : 'hidden';
+
+  bindWishRate(wishRating);
+  wishModal.classList.add('open');
+  setTimeout(() => $('#wName').focus(), 60);
+}
+
+function closeWishSheet(){ wishModal.classList.remove('open'); }
+
+function saveWish(){
+  const name = $('#wName').value.trim();
+  if (!name) { toast('请先填写名称'); $('#wName').focus(); return; }
+
+  const payload = {
+    name,
+    category: $('#wCat').value,
+    price: $('#wPrice').value === '' ? null : Number($('#wPrice').value),
+    rating: wishRating,
+    url: $('#wUrl').value.trim(),
+    note: $('#wNote').value.trim(),
+    createdAt: $('#wDate').value || toDateInput(Date.now())
+  };
+
+  if (editingWishId) {
+    const idx = state.wish.findIndex(w => w.id === editingWishId);
+    if (idx > -1) state.wish[idx] = { ...state.wish[idx], ...payload };
+    toast('已保存修改');
+  } else {
+    state.wish.unshift({ id: 'w-' + Date.now().toString(36), ...payload });
+    toast('已加入想买清单');
+  }
+  saveState();
+  closeWishSheet();
+  renderWish();
+}
+
+function deleteWish(id){
+  const w = state.wish.find(x => x.id === id);
+  if (!confirm(`确定从清单删除「${w?.name || '这条'}」吗？`)) return;
+  state.wish = state.wish.filter(x => x.id !== id);
+  saveState();
+  renderWish();
+  toast('已删除');
+}
+
+// 想买 → 已入手：转为衣橱条目（保留链接、类别、备注）
+function buyWish(id){
+  const w = state.wish.find(x => x.id === id);
+  if (!w) return;
+  if (!confirm(`把「${w.name}」转入衣橱？\n\n转入后请补充材质、量体与价格信息。`)) return;
+
+  state.items.unshift(normalizeItem({
+    id: uid(),
+    name: w.name,
+    category: w.category,
+    url: w.url,
+    image: null,
+    review: w.note ? `入手前记录：${w.note}` : '',
+    rating: 0,
+    createdAt: toDateInput(Date.now()),
+    materials: [],
+    measure: {}
+  }));
+  state.wish = state.wish.filter(x => x.id !== id);
+  saveState();
+  renderWish();
+  render();
+  toast('已转入衣橱，记得补充材质与量体');
+}
+
+/* ============================================================
+ * 六·B、衣服搭配：渲染与弹窗
+ * ============================================================ */
+const outfitModal = $('#outfitModal');
+let outfitKeyword = '';
+let editingOutfitId = null;
+let outfitRating = 0;
+let pickingIds = [];
+let pickCat = 'all';
+
+const itemById = id => state.items.find(i => i.id === id);
+
+// 一套搭配的适用温度 = 所选衣物温度区间的交集
+function outfitTempRange(o){
+  const its = (o.itemIds || []).map(itemById).filter(Boolean);
+  if (!its.length) return null;
+  const lo = Math.max(...its.map(i => Number(i.tempMin)));
+  const hi = Math.min(...its.map(i => Number(i.tempMax)));
+  return { lo, hi, clash: lo > hi, items: its };
+}
+
+function pieceThumbHTML(it){
+  const meta = CATEGORY_META[it.category] || CATEGORY_META.tops;
+  const inner = it.image
+    ? `<img src="${it.image}" alt="" />`
+    : `<svg viewBox="0 0 32 32" fill="none" stroke="#8a6a45" stroke-width="1.4"
+            stroke-linejoin="round" stroke-linecap="round"><path d="${meta.path}" /></svg>`;
+  const bg = it.image ? '' : `background:linear-gradient(160deg,${it.tone || '#e6ded0'},#f7f4ee)`;
+  return `<div class="piece-thumb" style="${bg}">${inner}</div>`;
+}
+
+function renderOutfits(){
+  const kw = outfitKeyword.toLowerCase();
+  const list = state.outfits
+    .filter(o => !kw || [o.name, o.occasion, o.note].join(' ').toLowerCase().includes(kw))
+    .sort((a, b) => (b.rating - a.rating) || String(b.createdAt).localeCompare(String(a.createdAt)));
+
+  const grid = $('#outfitGrid');
+  grid.innerHTML = list.length
+    ? list.map(o => {
+        const its = (o.itemIds || []).map(itemById).filter(Boolean);
+        const tr = outfitTempRange(o);
+        const tempHTML = tr
+          ? (tr.clash
+              ? `<span class="outfit-temp warn" title="各件适宜温度没有重叠，只能靠叠穿过渡">温差跨度大</span>`
+              : `<span class="outfit-temp" title="这套共同适宜的温度区间">${tr.lo} – ${tr.hi}℃</span>`)
+          : `<span class="outfit-temp warn">未选衣物</span>`;
+        const pieces = its.length
+          ? its.map(i => `
+              <div class="piece" data-piece="${i.id}" title="${escapeHTML(i.name)} · ${CATEGORY_META[i.category]?.label || ''} · ${i.tempMin}–${i.tempMax}℃">
+                ${pieceThumbHTML(i)}
+                <span>${escapeHTML(i.name)}</span>
+              </div>`).join('')
+          : `<p class="outfit-note" style="padding:0;">搭配里的衣物已被删除</p>`;
+
+        return `<article class="outfit-card" data-oid="${o.id}">
+          <div class="outfit-head">
+            <div>
+              <p class="outfit-name">${escapeHTML(o.name)}</p>
+              <p class="outfit-meta">${escapeHTML(o.occasion)} · ${its.length} 件</p>
+            </div>
+            <div class="outfit-tempbox">${tempHTML}</div>
+          </div>
+          <div class="outfit-pieces">${pieces}</div>
+          ${o.note ? `<p class="outfit-note">${escapeHTML(o.note)}</p>` : ''}
+          <div class="outfit-foot">
+            ${starsHTML(Number(o.rating) || 0)}
+            <span class="wore">${o.wearCount ? `穿过 ${o.wearCount} 次` : '还没穿过'}</span>
+            <div class="outfit-actions">
+              <button class="btn btn-wear" data-wear="1" type="button">今天穿</button>
+              <button class="btn" data-edit="1" type="button">编辑</button>
+              <button class="btn btn-danger" data-del="1" type="button">删除</button>
+            </div>
+          </div>
+        </article>`;
+      }).join('')
+    : `<div class="empty">还没有搭配方案<br />
+         <span style="font-size:12px;">点击右上角「+ 新建搭配」，或让它按今天气温推荐一套</span></div>`;
+
+  $('#outfitSub').textContent = `已保存 ${state.outfits.length} 套` +
+    (list.length !== state.outfits.length ? ` · 筛出 ${list.length} 套` : '');
+  $('#cntOutfit').textContent = state.outfits.length;
+  $('#outfitHint').textContent = `今天 ${$('#curTemp').value}℃ · 衣橱共 ${state.items.length} 件可搭配`;
+}
+
+/* ---------- 弹窗 ---------- */
+function bindOutfitRate(v){
+  renderRateInput('#outfitRate', '#outfitRateText', v, x => {
+    outfitRating = x;
+    bindOutfitRate(outfitRating);
+  });
+}
+
+function renderPickCats(){
+  const cats = [{ key:'all', label:'全部' },
+    ...Object.entries(CATEGORY_META).map(([k, v]) => ({ key:k, label:v.label }))];
+  $('#pickCats').innerHTML = cats.map(c => {
+    const n = c.key === 'all' ? state.items.length : state.items.filter(i => i.category === c.key).length;
+    return `<div class="chip ${pickCat === c.key ? 'on' : ''}" data-pickcat="${c.key}">${c.label} ${n}</div>`;
+  }).join('');
+}
+
+function renderPicker(){
+  const list = state.items.filter(i => pickCat === 'all' || i.category === pickCat);
+  $('#pickGrid').innerHTML = list.length
+    ? list.map(i => {
+        const meta = CATEGORY_META[i.category] || CATEGORY_META.tops;
+        const thumb = i.image
+          ? `<img src="${i.image}" alt="" />`
+          : `<svg viewBox="0 0 32 32" fill="none" stroke="#8a6a45" stroke-width="1.4"
+                  stroke-linejoin="round" stroke-linecap="round"><path d="${meta.path}" /></svg>`;
+        const on = pickingIds.includes(i.id);
+        return `<div class="pick-item ${on ? 'on' : ''}" data-pick="${i.id}"
+                     title="${escapeHTML(i.name)} · ${i.tempMin}–${i.tempMax}℃">
+          <span class="pi-tick">✓</span>
+          <div class="pi-thumb">${thumb}</div>
+          <p>${escapeHTML(i.name)}</p>
+        </div>`;
+      }).join('')
+    : `<p style="font-size:12px;color:var(--faint);padding:8px;grid-column:1/-1;">这个类别还没有衣物，先去「我的衣橱」添加</p>`;
+}
+
+function renderPickSummary(){
+  const its = pickingIds.map(itemById).filter(Boolean);
+  $('#pickSummary').innerHTML = its.length
+    ? its.map(i => `<span class="pick-tag"><b>${escapeHTML(i.name)}</b>
+        <i data-unpick="${i.id}" title="移出这套">×</i></span>`).join('')
+    : `<span class="none">还没选衣服，从下面勾选</span>`;
+  $('#pickCount').textContent = `已选 ${its.length} 件`;
+
+  const el = $('#pickTemp');
+  const tr = outfitTempRange({ itemIds: pickingIds });
+  if (!tr) { el.textContent = ''; return; }
+  if (tr.clash) {
+    el.textContent = `所选衣物温度没有重叠（${its.map(i => `${i.name} ${i.tempMin}–${i.tempMax}℃`).join('；')}），只适合叠穿过渡。`;
+    return;
+  }
+  const cur = Number($('#curTemp').value);
+  let tip = '正好能穿';
+  if (!Number.isNaN(cur) && cur < tr.lo) tip = `今天偏冷 ${Math.round(tr.lo - cur)}℃，需要加一件外套`;
+  if (!Number.isNaN(cur) && cur > tr.hi) tip = `今天偏热 ${Math.round(cur - tr.hi)}℃，建议换薄款`;
+  el.textContent = `这套共同适宜 ${tr.lo} – ${tr.hi}℃ · 今天 ${cur}℃ ${tip}`;
+}
+
+function openOutfitSheet(o){
+  editingOutfitId = o ? o.id : null;
+  outfitRating = Number(o?.rating || 0);
+  pickingIds = o ? [...(o.itemIds || [])] : [];
+  pickCat = 'all';
+
+  $('#outfitTitle').textContent = o ? '编辑搭配' : '新建搭配';
+  $('#oName').value = o?.name || '';
+  $('#oOccasion').value = o?.occasion || '通勤';
+  $('#oNote').value = o?.note || '';
+  $('#oDate').value = o?.createdAt || toDateInput(Date.now());
+  $('#btnDelOutfit').style.visibility = o ? 'visible' : 'hidden';
+
+  bindOutfitRate(outfitRating);
+  renderPickCats();
+  renderPicker();
+  renderPickSummary();
+  outfitModal.classList.add('open');
+  setTimeout(() => $('#oName').focus(), 60);
+}
+
+function closeOutfitSheet(){ outfitModal.classList.remove('open'); }
+
+function togglePick(id){
+  const idx = pickingIds.indexOf(id);
+  if (idx > -1) pickingIds.splice(idx, 1);
+  else pickingIds.push(id);
+  renderPicker();
+  renderPickSummary();
+}
+
+function saveOutfit(){
+  const name = $('#oName').value.trim();
+  if (!name) { toast('请先填写搭配名称'); $('#oName').focus(); return; }
+  if (!pickingIds.length) { toast('至少选一件衣服'); return; }
+
+  const payload = {
+    name,
+    occasion: $('#oOccasion').value,
+    itemIds: [...pickingIds],
+    rating: outfitRating,
+    note: $('#oNote').value.trim(),
+    createdAt: $('#oDate').value || toDateInput(Date.now())
+  };
+
+  if (editingOutfitId) {
+    const idx = state.outfits.findIndex(o => o.id === editingOutfitId);
+    if (idx > -1) state.outfits[idx] = { ...state.outfits[idx], ...payload };
+    toast('搭配已更新');
+  } else {
+    state.outfits.unshift({
+      id: 'o-' + Date.now().toString(36),
+      wearCount: 0, lastWorn: '',
+      ...payload
+    });
+    toast('已保存这套搭配');
+  }
+  saveState();
+  closeOutfitSheet();
+  renderOutfits();
+}
+
+function deleteOutfit(id){
+  const o = state.outfits.find(x => x.id === id);
+  if (!confirm(`确定删除搭配「${o?.name || '这套'}」吗？\n\n衣橱里的衣物不会被删除。`)) return;
+  state.outfits = state.outfits.filter(x => x.id !== id);
+  saveState();
+  if (editingOutfitId === id) closeOutfitSheet();
+  renderOutfits();
+  toast('已删除搭配');
+}
+
+// 今天穿这套：记录穿着次数，用于回看使用频率
+function markWorn(id){
+  const o = state.outfits.find(x => x.id === id);
+  if (!o) return;
+  o.wearCount = Number(o.wearCount || 0) + 1;
+  o.lastWorn = toDateInput(Date.now());
+  saveState();
+  renderOutfits();
+  toast(`今天穿这套，累计第 ${o.wearCount} 次`);
+}
+
+// 按今天气温自动挑一套（上装 / 中间层 / 下装 / 鞋 / 配饰，冷天补外套）
+function applyRecommend(){
+  const cur = Number($('#curTemp').value);
+  if (Number.isNaN(cur)) { toast('请先在衣橱页填写今天的气温'); return; }
+  const fits = i => cur >= Number(i.tempMin) && cur <= Number(i.tempMax);
+  const pickBest = cat => state.items
+    .filter(i => i.category === cat && fits(i))
+    .sort((a, b) => (Number(b.rating) - Number(a.rating)))[0];
+
+  const chosen = ['tops', 'midlayer', 'bottoms', 'shoes', 'accessories']
+    .map(pickBest).filter(Boolean);
+  if (cur <= 15) {
+    const outer = pickBest('outerwear');
+    if (outer) chosen.push(outer);
+  }
+  if (!chosen.length) { toast('今天的气温下没有合适的衣物'); return; }
+
+  openOutfitSheet(null);
+  pickingIds = chosen.map(i => i.id);
+  $('#oName').value = `${cur}℃ 推荐搭配`;
+  $('#oNote').value = '按今天气温自动挑选，微调后保存即可。';
+  renderPicker();
+  renderPickSummary();
+  toast('已按今天气温选好，可微调后保存');
+}
+
+/* ============================================================
+ * 六点五、识图填表：本地离线解析尺码 / 材质
+ * 文本来源优先级：浏览器内置文字识别（TextDetector，若可用）
+ *              -> 图片文件名 -> 用户粘贴的标签文字
+ * 全程在本机完成，不上传图片、不请求任何外部接口。
+ * ============================================================ */
+const AF_ALIAS_RAW = [
+  ['粘胶纤维', ['粘胶纤维', '黏胶纤维', '粘胶', '黏胶', 'viscose', 'rayon']],
+  ['醋酸纤维', ['醋酸纤维', '醋酸', 'acetate']],
+  ['莫代尔',   ['莫代尔', 'modal']],
+  ['亚麻',     ['亚麻', 'linen']],
+  ['羊绒',     ['羊绒', 'cashmere']],
+  ['羊毛',     ['羊毛', '羊毛混纺', 'wool', 'merino']],
+  ['真丝',     ['真丝', '桑蚕丝', '蚕丝', '丝绸', 'silk']],
+  ['涤纶',     ['涤纶', '聚酯纤维', '聚酯', 'polyester']],
+  ['锦纶',     ['锦纶', '尼龙', 'polyamide', 'nylon']],
+  ['氨纶',     ['氨纶', '弹性纤维', 'spandex', 'elastane', 'lycra', '莱卡']],
+  ['腈纶',     ['腈纶', 'acrylic']],
+  ['皮革',     ['头层牛皮', '牛皮', '羊皮', '真皮', '皮革', 'leather']],
+  ['牛仔布',   ['牛仔布', 'denim']],
+  ['羽绒',     ['白鸭绒', '灰鸭绒', '鸭绒', '鹅绒', '羽绒', 'down']],
+  ['棉',       ['棉', 'cotton']]
+];
+// 扁平化，别名长度降序，保证「聚酯纤维」先于「聚酯」、「头层牛皮」先于「牛皮」
+const AF_FLAT = [];
+AF_ALIAS_RAW.forEach(pair => pair[1].forEach(al => AF_FLAT.push({ alias: al, canon: pair[0] })));
+AF_FLAT.sort((a, b) => b.alias.length - a.alias.length);
+
+let currentImageEl = null;   // 当前图片元素，供内置文字识别使用
+let afFileName = '';         // 图片文件名（去扩展名）
+let afParsed = null;         // 最近一次解析结果
+let afRawText = '';          // 最近一次参与解析的原始文本
+let afSource = '';           // 结果来源：图片 / 文字
+let afApplied = { size: false, materials: false };
+let afSnapshot = null;       // 应用前的快照，用于撤销
+let matDirty = false;        // 用户是否手动改过材质行
+let afMatsLocked = false;    // 编辑既有衣物且已有材质时不自动覆盖
+let afSuppressDirty = false; // 程序化重建材质行时抑制 dirty 标记
+
+/* ---------- 文本标准化：全角转半角、压缩空白 ---------- */
+function afNormalize(s){
+  return String(s == null ? '' : s)
+    .replace(/[\uFF01-\uFF5E]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
+    .replace(/\u3000/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/* ---------- 解析材质成分 ---------- */
+function afParseMaterials(text){
+  const t = afNormalize(text).toLowerCase();
+  const used = new Array(t.length).fill(false);
+  const fibers = [];
+
+  // 1) 抓出所有纤维名（别名已按长度降序，长名优先，重叠区间去重）
+  AF_FLAT.forEach(({ alias, canon }) => {
+    const al = alias.toLowerCase();
+    let from = 0, idx;
+    while ((idx = t.indexOf(al, from)) !== -1) {
+      from = idx + 1;
+      // 英文别名要求词边界，避免 down / cotton 命中无关单词
+      if (/^[a-z]+$/.test(al)) {
+        const before = t[idx - 1] || ' ';
+        const after = t[idx + al.length] || ' ';
+        if (/[a-z]/.test(before) || /[a-z]/.test(after)) continue;
+      }
+      let occupied = false;
+      for (let k = idx; k < idx + al.length; k++) { if (used[k]) { occupied = true; break; } }
+      if (occupied) continue;
+      for (let k = idx; k < idx + al.length; k++) used[k] = true;
+      fibers.push({ start: idx, end: idx + al.length, canon });
+    }
+  });
+  fibers.sort((a, b) => a.start - b.start);
+
+  // 2) 抓出所有百分比
+  const pcts = [];
+  const re = /(\d{1,3}(?:\.\d+)?)\s*%/g;
+  let m;
+  while ((m = re.exec(t))) pcts.push({ start: m.index, end: m.index + m[0].length, val: parseFloat(m[1]) });
+  pcts.sort((a, b) => a.start - b.start);
+
+  // 3) 纤维与百分比配对：数量一致按出现顺序一一对应；否则就近一对一（间距 <=12 字符）
+  const pair = new Map();   // fiber 下标 -> 百分比
+  if (fibers.length && pcts.length) {
+    if (fibers.length === pcts.length) {
+      fibers.forEach((f, i) => pair.set(i, pcts[i].val));
+    } else {
+      const cand = [];
+      fibers.forEach((f, fi) => {
+        pcts.forEach((p, pi) => {
+          const gap = (p.end <= f.start) ? (f.start - p.end) : (p.start - f.end);
+          if (gap <= 12) cand.push({ fi, pi, gap });
+        });
+      });
+      cand.sort((a, b) => a.gap - b.gap || a.fi - b.fi);
+      const usedP = new Set(), usedF = new Set();
+      cand.forEach(c => {
+        if (usedP.has(c.pi) || usedF.has(c.fi)) return;
+        usedP.add(c.pi); usedF.add(c.fi);
+        pair.set(c.fi, pcts[c.pi].val);
+      });
+    }
+  }
+
+  // 4) 按纤维聚合并取最大百分比
+  const hits = new Map();
+  fibers.forEach((f, i) => {
+    const val = pair.has(i) ? pair.get(i) : 0;
+    if (!hits.has(f.canon) || val > hits.get(f.canon)) hits.set(f.canon, val);
+  });
+
+  let list = [...hits.entries()].map(([name, pct]) => ({ name, pct: Math.round(pct) }));
+  if (!list.length) return { materials: [], total: 0, inferred: false, over: false };
+
+  // 文本里一个百分比都没有，但只认出一种纤维：按 100% 处理（如「纯棉」「100% Wool」）
+  const anyPct = list.some(x => x.pct > 0);
+  if (!anyPct && list.length === 1) list[0].pct = 100;
+
+  list.sort((a, b) => b.pct - a.pct);
+  const total = list.reduce((s, x) => s + x.pct, 0);
+  let inferred = false, over = false;
+  if (total > 100) {
+    over = true;
+  } else if (total > 0 && 100 - total >= 1) {
+    list.push({ name: '其他', pct: 100 - total });
+    inferred = true;
+  }
+  return { materials: list, total: Math.max(total, list.reduce((s, x) => s + x.pct, 0)), inferred, over };
+}
+
+/* ---------- 校验并清洗单个尺码 token ---------- */
+function afCleanSizeToken(tok){
+  if (!tok) return '';
+  const s = String(tok).toUpperCase().replace(/\s+/g, ' ').trim();
+  if (!s) return '';
+  if (/^(XXXL|XXL|3XL|2XL|XL|XXS|XS|S|M|L)$/.test(s)) return s;
+  if (/^(F|FREE|FREE SIZE)$/.test(s)) return '均码';
+  if (/^(均码|均碼|ONE SIZE)$/.test(s)) return '均码';
+  if (/^[2-5]XL$/.test(s)) return s;
+  if (/^\d{2,3}\s*\/\s*\d{2,3}\s*[A-C]?$/.test(s)) return s.replace(/\s+/g, '');
+  if (/^W\d{2}(\s*\/?\s*L\d{2})?$/.test(s)) return s.replace(/\s*\/\s*/g, ' ');
+  if (/^\d{2,3}$/.test(s)) return s;
+  if (/^\d{2}\.5$/.test(s)) return s;
+  return '';
+}
+
+/* ---------- 解析尺码 ---------- */
+function afParseSize(text){
+  const raw = afNormalize(text);
+  const up = raw.toUpperCase();
+
+  // 竖排逐字（尺 / 码 / S 各占一行）会把中文标签用空格打断，另备一份"中文粘连"视图
+  const upGlue = up.replace(/([\u4e00-\u9fa5])\s+(?=[\u4e00-\u9fa5])/g, '$1');
+  const views = upGlue !== up ? [up, upGlue] : [up];
+
+  // 1) 显式标签：尺码 / 尺寸 / 码数 / size（兼容标签与值上下分行、SIZE 与 S 分行的吊牌）
+  const NOISE = /^(?:SIZE|SIZES|SIZECHART|CODE|NO)$/;
+  for (let vi = 0; vi < views.length; vi++) {
+    const vw = views[vi];
+    const reTag = /(?:尺码|尺寸|码数|SIZE)/g;
+    let mm;
+    while ((mm = reTag.exec(vw))) {
+      let i = reTag.lastIndex;
+      for (let k = 0; k < 3; k++) {
+        while (i < vw.length && /[\s:=]/.test(vw[i])) i++;      // 跳过空白/冒号（含换行）
+        const st = i;
+        while (i < vw.length && /[A-Z0-9\/\-\.]/.test(vw[i])) i++;
+        const wrd = vw.slice(st, i);
+        if (!wrd) break;                                        // 标签后紧跟中文或到结尾：本标签无值
+        const v1 = afCleanSizeToken(wrd);
+        if (v1) return { value: v1, conf: 'high', src: '标签' };
+        if (!NOISE.test(wrd)) break;                            // 仅允许跳过 SIZE 之类噪声词
+      }
+      reTag.lastIndex = mm.index + 1;                           // 允许重叠，避免吞掉紧随其后的标签
+    }
+  }
+
+  // 1.5) 上下排列：中文标签行在上、对应数值行在下
+  const rl = String(text == null ? '' : text).split(/[\r\n]+/).map(s => afNormalize(s)).filter(Boolean);
+  for (let i = 0; i < rl.length - 1; i++) {
+    if (!/(?:尺码|尺寸|码数|SIZE)/i.test(rl[i]) || /[0-9]/.test(rl[i])) continue;
+    const nxt = rl[i + 1].split(/[ ,;、|]+/).filter(Boolean);
+    if (!nxt.length || !/[A-Za-z0-9]/.test(nxt[0])) continue;
+    const v2 = afCleanSizeToken(nxt[0]);
+    if (v2) return { value: v2, conf: 'high', src: '标签(上下排列)' };
+  }
+
+  // 2) 均码
+  if (/均码|均碼|FREE\s*SIZE|ONE\s*SIZE|F\s*码/.test(up)) {
+    return { value: '均码', conf: 'high', src: '标签' };
+  }
+
+  // 3) 国标数字版型：160/84A
+  let d = up.match(/(1[4-9]\d|2[01]\d)\s*\/\s*(\d{2,3})\s*([A-C])?/);
+  if (d) return { value: d[1] + '/' + d[2] + (d[3] || ''), conf: 'high', src: '版型' };
+
+  // 4) 牛仔码：W30 L32
+  let w = up.match(/W\s*(\d{2})\s*[\/\-]?\s*L\s*(\d{2})/);
+  if (w) return { value: 'W' + w[1] + ' L' + w[2], conf: 'high', src: '牛仔码' };
+  w = up.match(/(?<![A-Z0-9])W\s*(\d{2})(?![0-9])/);
+  if (w) return { value: 'W' + w[1], conf: 'medium', src: '牛仔码' };
+
+  // 5) 鞋码
+  let s = up.match(/(?:EU|欧码|EUR)\s*[:=]?\s*(3[5-9]|4[0-9])/);
+  if (s) return { value: s[1], conf: 'high', src: '鞋码' };
+  s = up.match(/(3[5-9]|4[0-9])\s*码/);
+  if (s) return { value: s[1], conf: 'high', src: '鞋码' };
+
+  // 6) 独立字母码（要求前后不是字母数字，避免撞上英文单词与 IMG_ 之类文件名）
+  const l = up.match(/(?<![A-Z0-9_])(XXXL|XXL|3XL|2XL|XL|XXS|XS|S|M|L)(?![A-Z0-9_])/);
+  if (l) return { value: l[1], conf: l[1].length > 1 ? 'medium' : 'low', src: '字母码' };
+
+  return null;
+}
+
+/* ---------- 汇总解析 ---------- */
+function afParse(text){
+  const size = afParseSize(text);
+  const mat = afParseMaterials(text);
+  return { size, materials: mat.materials, inferred: mat.inferred, over: mat.over, text: afNormalize(text) };
+}
+
+/* ---------- 引擎能力检测 ---------- */
+function afHasOcr(){
+  return typeof window.TextDetector === 'function';
+}
+function afEngineInfo(){
+  return afHasOcr()
+    ? '本地文字识别可用：选图后自动读取标签文字'
+    : '本机浏览器未开放内置文字识别：自动读取图片名称，标签文字可粘贴解析';
+}
+
+/* ---------- 内置文字识别（离线） ---------- */
+async function afOcr(imgEl){
+  const det = new window.TextDetector();
+  const blocks = await det.detect(imgEl);
+  return blocks.map(b => b.rawValue || '').filter(Boolean).join('\n');
+}
+
+/* ---------- 应用解析结果到表单 ---------- */
+function afApplyMaterials(mats){
+  if (!mats || !mats.length) return false;
+  afSuppressDirty = true;
+  $('#matList').innerHTML = '';
+  mats.forEach(m => addMatRow(m.name, m.pct));
+  updateMatSum();
+  afSuppressDirty = false;
+  matDirty = false;
+  return true;
+}
+
+function afTakeSnapshot(){
+  if (afSnapshot) return;
+  afSnapshot = { size: $('#fSize').value.trim(), mats: collectMaterials() };
+}
+
+function afApplyParsed(parsed, force){
+  const res = { size: false, mats: false };
+  afTakeSnapshot();
+  if (parsed.size) {
+    const cur = $('#fSize').value.trim();
+    if (force || !cur) { $('#fSize').value = parsed.size.value; res.size = true; }
+  }
+  if (parsed.materials && parsed.materials.length) {
+    if (force || (!matDirty && !afMatsLocked)) { res.mats = afApplyMaterials(parsed.materials); }
+  }
+  afApplied.size = afApplied.size || res.size;
+  afApplied.materials = afApplied.materials || res.mats;
+  return res;
+}
+
+/* ---------- 结果条 ---------- */
+function afRenderChips(parsed, res){
+  const box = $('#afChips');
+  const parts = [];
+  if (parsed && parsed.size) {
+    const done = res ? res.size : false;
+    parts.push('<span class="af-chip' + (done ? ' done' : '') + '" data-af="size">尺码 <b>'
+      + escapeHTML(parsed.size.value) + '</b><span class="af-tag">'
+      + (done ? '已填入' : '点击填入') + ' · ' + escapeHTML(parsed.size.src || '') + '</span></span>');
+  }
+  if (parsed && parsed.materials && parsed.materials.length) {
+    const done = res ? res.mats : false;
+    const txt = parsed.materials.map(x => x.name + x.pct + '%').join(' · ');
+    const note = (done ? '已填入' : '点击填入') + (parsed.inferred ? ' · 差额记其他' : '')
+      + (parsed.over ? ' · 超 100% 请核对' : '');
+    parts.push('<span class="af-chip' + (done ? ' done' : '') + '" data-af="mat">材质 <b>'
+      + escapeHTML(txt) + '</b><span class="af-tag">' + escapeHTML(note) + '</span></span>');
+  }
+  box.innerHTML = parts.join('');
+  box.hidden = !parts.length;
+  return parts.length;
+}
+
+/* ---------- 主流程：从图片或文字识别 ---------- */
+async function afRun(kind){
+  const status = $('#afStatus');
+  let text = '';
+
+  if (kind === 'text') {
+    text = $('#afText').value.trim();
+    if (!text) { toast('请先粘贴标签或成分文字'); return; }
+    afSource = '文字';
+  } else {
+    afSource = '图片';
+    if (afFileName) text += afFileName + '\n';
+    if (afHasOcr() && currentImageEl) {
+      status.classList.remove('warn');
+      status.classList.add('busy');
+      status.textContent = '正在本机识别图片文字…';
+      try {
+        const ocr = await afOcr(currentImageEl);
+        if (ocr) text += ocr;
+      } catch (e) {
+        status.textContent = '内置文字识别未能读取这张图，改用图片名称解析';
+      }
+      status.classList.remove('busy');
+    }
+  }
+
+  afRawText = afNormalize(text);
+  const parsed = afParse(text);
+  afParsed = parsed;
+
+  if (!parsed.size && !(parsed.materials && parsed.materials.length)) {
+    afRenderChips(null, null);
+    status.classList.remove('busy');
+    status.classList.add('warn');
+    status.textContent = afHasOcr()
+      ? '未识别到尺码 / 材质，可补拍清晰吊牌或粘贴标签文字'
+      : '未识别到尺码 / 材质，可展开下方粘贴标签文字解析';
+    if (kind === 'text') toast('这段文字里没有解析出尺码或材质');
+    return;
+  }
+
+  const res = afApplyParsed(parsed, false);
+  const shown = afRenderChips(parsed, res);
+  $('#btnAfUndo').hidden = !(res.size || res.mats);
+
+  const bits = [];
+  if (parsed.size) bits.push('尺码 ' + parsed.size.value + (res.size ? '（已填）' : '（可点选）'));
+  if (parsed.materials && parsed.materials.length) {
+    bits.push('材质 ' + parsed.materials.length + ' 项' + (res.mats ? '（已填）' : '（可点选）'));
+  }
+  status.classList.remove('warn', 'busy');
+  status.textContent = (afSource === '图片' ? '图片解析：' : '文字解析：') + bits.join('，');
+  if (shown) status.textContent += '。点击上方标签可强制填入';
+}
+
+/* ---------- 撤销 ---------- */
+function afUndoFill(){
+  if (!afSnapshot) return;
+  $('#fSize').value = afSnapshot.size || '';
+  if (afSnapshot.mats && afSnapshot.mats.length) afApplyMaterials(afSnapshot.mats);
+  afSnapshot = null;
+  afApplied = { size: false, materials: false };
+  $('#btnAfUndo').hidden = true;
+  if (afParsed) afRenderChips(afParsed, { size: false, mats: false });
+  $('#afStatus').textContent = '已撤销识别填入';
+  toast('已撤销识别填入');
+}
+
+/* ---------- 打开弹窗时重置状态 ---------- */
+function afResetState(hasOwnMats){
+  afMatsLocked = !!hasOwnMats;
+  afFileName = '';
+  afParsed = null;
+  afRawText = '';
+  afSource = '';
+  afApplied = { size: false, materials: false };
+  afSnapshot = null;
+  matDirty = false;
+  const box = $('#afChips');
+  if (box) { box.innerHTML = ''; box.hidden = true; }
+  const undo = $('#btnAfUndo');
+  if (undo) undo.hidden = true;
+  const st = $('#afStatus');
+  if (st) { st.className = 'af-status'; st.textContent = afEngineInfo(); }
+}
+
+/* ---------- 选图后自动尝试 ---------- */
+function afAfterPick(file){
+  if (file && file.name) afFileName = file.name.replace(/\.[^.]+$/, '');
+  if (!afFileName && !afHasOcr()) { $('#afStatus').textContent = afEngineInfo(); return; }
+  afRun('image');
+}
+
+/* ---------- 事件绑定 ---------- */
+$('#btnAfRun').addEventListener('click', () => afRun('image'));
+$('#btnAfParse').addEventListener('click', () => afRun('text'));
+$('#btnAfUndo').addEventListener('click', afUndoFill);
+
+/* ---------- 七、PixPin 本地桥联动（一键截图 OCR） ---------- */
+const PB_PORT = '17650';
+const PB_BASE = (location.protocol === 'http:' && location.port === PB_PORT) ? '' : ('http://127.0.0.1:' + PB_PORT);
+let pbOk = false;
+
+function pbHint(msg){
+  const el = $('#afPixPinHint');
+  if (!el) return;
+  el.textContent = msg;
+}
+
+async function pbPing(){
+  pbHint('PixPin 本地桥：检测中…');
+  try{
+    const r = await fetch(PB_BASE + '/ping', {cache: 'no-store'});
+    const j = await r.json();
+    if (j && j.ok){
+      pbOk = true;
+      pbHint(j.pixpinFound
+        ? ('PixPin 本地桥已连接（' + j.pixpin + '）：点「PixPin 截图识别」框选吊牌即可自动回传')
+        : '本地桥已连接，但未找到 PixPin.exe；可在环境变量 PIXPIN_PATH 指定其路径');
+      return true;
+    }
+  }catch(e){ /* 桥未启动 */ }
+  pbOk = false;
+  if (location.protocol === 'file:'){
+    pbHint('提示：当前用 file:// 打开，浏览器会拦截本地请求。请改用 http://127.0.0.1:17650/ 打开本页（双击「启动衣橱-PixPin桥.cmd」会自动打开）');
+  }else{
+    pbHint('本地桥未连接：双击运行「启动衣橱-PixPin桥.cmd」；也可按 Ctrl+1 用 PixPin 识别后把文字粘贴到下方文字框');
+  }
+  return false;
+}
+
+/* 识别会话状态：一次识别进行中再次点击 = 取消 */
+let pbShotBusy = false;      // 是否已有识别在进行
+let pbShotToken = '';        // 本次识别的 token
+let pbShotCtl = null;        // 本次 fetch 的 AbortController
+let pbShotTimer = null;      // 状态文字的秒数刷新定时器
+
+async function pbShot(){
+  const btn = $('#btnAfPixPin');
+  const status = $('#afStatus');
+
+  /* ---- 进行中再次点击：取消 ---- */
+  if (pbShotBusy){
+    const tk = pbShotToken;
+    pbShotBusy = false;
+    pbShotToken = '';
+    if (pbShotCtl){
+      try{ pbShotCtl.abort(); }catch(e){ /* 忽略 */ }
+      pbShotCtl = null;
+    }
+    if (pbShotTimer){ clearInterval(pbShotTimer); pbShotTimer = null; }
+    btn.disabled = false;
+    btn.textContent = 'PixPin 截图识别';
+    status.className = 'af-status warn';
+    status.textContent = '已取消本次识别';
+    if (tk){
+      try{ await fetch(PB_BASE + '/cancel?token=' + encodeURIComponent(tk), {cache: 'no-store'}); }catch(e){ /* 桥未连接 */ }
+    }
+    return;
+  }
+
+  /* ---- 新一次识别 ---- */
+  const token = String(Date.now()) + '-' + Math.random().toString(36).slice(2, 8);
+  pbShotToken = token;
+  pbShotBusy = true;
+  const t0 = Date.now();
+  const LIMIT = 50;            // 前端硬上限 50 秒（桥端 40 秒）
+  let left = LIMIT;
+  let aborted = false;
+  let tickOn = true;
+
+  btn.disabled = false;        // 等待期间不锁按钮，允许再次点击取消
+  btn.textContent = '取消识别';
+  status.className = 'af-status busy';
+  status.textContent = '已唤起 PixPin：请框选吊牌（剩余 ' + left + 's，可点「取消识别」中断）';
+
+  /* 先清掉上一次可能残留的桥端任务（不计入本次 token 判断） */
+  try{ await fetch(PB_BASE + '/cancel', {cache: 'no-store'}); }catch(e){ /* 桥未连接 */ }
+  if (pbShotToken !== token){ return; }   // 预清理期间已被取消
+
+  const ctl = new AbortController();
+  pbShotCtl = ctl;
+  const hardTimer = setTimeout(() => { try{ ctl.abort(); }catch(e){ /* 忽略 */ } }, LIMIT * 1000);
+  if (pbShotTimer){ clearInterval(pbShotTimer); }
+  pbShotTimer = setInterval(() => {
+    if (!tickOn || !pbShotBusy) return;
+    left = Math.max(0, LIMIT - Math.round((Date.now() - t0) / 1000));
+    status.className = 'af-status busy';
+    status.textContent = '已唤起 PixPin：请框选吊牌（剩余 ' + left + 's，可点「取消识别」中断）';
+  }, 500);
+
+  const stopTick = () => {
+    tickOn = false;
+    if (pbShotTimer){ clearInterval(pbShotTimer); pbShotTimer = null; }
+  };
+
+  try{
+    const r = await fetch(PB_BASE + '/ocr?timeout=40&token=' + encodeURIComponent(token),
+                          {cache: 'no-store', signal: ctl.signal});
+    const j = await r.json();
+    if (j && j.ok && j.text){
+      stopTick();
+      $('#afText').value = j.text;
+      const sec = ((Date.now() - t0) / 1000).toFixed(1);
+      status.className = 'af-status';
+      status.textContent = 'PixPin 回传 ' + j.text.length + ' 字（' + sec + ' 秒），正在解析…';
+      await afRun('text');
+      if (status.textContent.indexOf('文字解析：') === 0){
+        status.textContent = 'PixPin 解析：' + status.textContent.slice(5);
+      }
+      return;
+    }
+    stopTick();
+    status.className = 'af-status warn';
+    if (j && j.error === 'no_text'){
+      status.textContent = '已框选但识别不到文字：请重拍或改用 Ctrl+1 后粘贴文字';
+    }else if (j && j.error === 'cancelled'){
+      status.textContent = '已取消本次识别';
+    }else if (j && j.error === 'timeout'){
+      status.textContent = '等待超时：未拿到文字。请确认已框选并点「复制文本」，或在 PixPin 设置里把识别对话框改为直接复制';
+    }else if (j && j.error === 'busy'){
+      status.textContent = '上一次识别还没结束，请稍候再试';
+    }else{
+      status.textContent = 'PixPin 联动失败：' + ((j && (j.message || j.error)) || '未知原因');
+    }
+  }catch(e){
+    stopTick();
+    aborted = !!(ctl && ctl.signal.aborted);
+    if (aborted){
+      if (pbShotToken === token){          // 仍属本次 → 是硬上限超时，而非用户取消
+        status.className = 'af-status warn';
+        status.textContent = '等待超时：未拿到文字（可重试）；也可按 Ctrl+1 用 PixPin 识别后粘贴文字';
+      }
+    }else{
+      status.className = 'af-status warn';
+      status.textContent = '本地桥未连接：先双击运行「启动衣橱-PixPin桥.cmd」，并用它打开的 http 地址访问本页';
+      pbPing();
+    }
+  }finally{
+    clearTimeout(hardTimer);
+    stopTick();
+    if (pbShotToken === token){            // 仍是本次请求 → 复位按钮，允许重试
+      pbShotBusy = false;
+      pbShotToken = '';
+      pbShotCtl = null;
+      btn.disabled = false;
+      btn.textContent = 'PixPin 截图识别';
+    }
+  }
+}
+
+$('#btnAfPixPin').addEventListener('click', pbShot);
+pbPing();
+$('#afChips').addEventListener('click', e => {
+  const chip = e.target.closest('[data-af]');
+  if (!chip || !afParsed) return;
+  afTakeSnapshot();
+  const kind = chip.dataset.af;
+  if (kind === 'size' && afParsed.size) {
+    $('#fSize').value = afParsed.size.value;
+    afApplied.size = true;
+    toast('已填入尺码 ' + afParsed.size.value);
+  }
+  if (kind === 'mat' && afParsed.materials && afParsed.materials.length) {
+    afApplyMaterials(afParsed.materials);
+    afApplied.materials = true;
+    toast('已填入材质组成');
+  }
+  chip.classList.add('done');
+  const tag = chip.querySelector('.af-tag');
+  if (tag) tag.textContent = '已填入';
+  $('#btnAfUndo').hidden = false;
+});
+$('#matList').addEventListener('input', () => { if (!afSuppressDirty) matDirty = true; });
+$('#matList').addEventListener('change', () => { if (!afSuppressDirty) matDirty = true; });
+afResetState();
+
+/* ============================================================
+ * 七、图片压缩
+ * ============================================================ */
+function pickImage(file){
+  if (!file) return;
+  if (!file.type.startsWith('image/')) { toast('请选择图片文件'); return; }
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = new Image();
+    img.onload = () => {
+      const MAX = 900;
+      let { width:w, height:h } = img;
+      const scale = Math.min(1, MAX / Math.max(w, h));
+      w = Math.round(w * scale); h = Math.round(h * scale);
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      currentImage = canvas.toDataURL('image/jpeg', 0.82);
+      currentImageEl = img;
+      renderImgPreview();
+      afAfterPick(file);
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+/* ============================================================
+ * 八、导入 / 导出
+ * ============================================================ */
+function exportData(){
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type:'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const d = new Date();
+  const stamp = `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
+  a.href = url;
+  a.download = `wardrobe-${stamp}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  toast(`已导出 ${state.items.length} 件衣物、${state.wish.length} 条想买、${state.outfits.length} 套搭配`);
+}
+
+function importData(file){
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    let data;
+    try { data = JSON.parse(e.target.result); }
+    catch (err) { toast('文件格式有误，不是有效的 JSON'); return; }
+
+    const incoming = Array.isArray(data) ? data : data.items;
+    if (!Array.isArray(incoming)) { toast('未找到衣物数据（items 字段）'); return; }
+
+    const clean = incoming.filter(it => it && it.name).map(normalizeItem);
+    const cleanWish = Array.isArray(data.wish) ? data.wish.filter(w => w && w.name).map(normalizeWish) : [];
+    const cleanOutfits = Array.isArray(data.outfits) ? data.outfits.filter(o => o && o.name).map(normalizeOutfit) : [];
+
+    const mode = confirm(
+      `读取到 ${clean.length} 件衣物${cleanWish.length ? `、${cleanWish.length} 条想买记录` : ''}${cleanOutfits.length ? `、${cleanOutfits.length} 套搭配` : ''}。\n\n` +
+      `点击「确定」= 合并到现有数据（同 ID 覆盖）\n` +
+      `点击「取消」= 用该文件替换全部现有数据`
+    );
+
+    if (mode) {
+      const im = new Map(state.items.map(i => [i.id, i]));
+      clean.forEach(i => im.set(i.id, i));
+      state.items = Array.from(im.values());
+
+      const wm = new Map(state.wish.map(i => [i.id, i]));
+      cleanWish.forEach(i => wm.set(i.id, i));
+      state.wish = Array.from(wm.values());
+
+      const om = new Map(state.outfits.map(i => [i.id, i]));
+      cleanOutfits.forEach(i => om.set(i.id, i));
+      state.outfits = Array.from(om.values());
+    } else {
+      if (!confirm('替换会清空当前全部衣物、想买清单与搭配，确定继续吗？')) return;
+      state.items = clean;
+      state.wish = cleanWish;
+      state.outfits = cleanOutfits;
+    }
+
+    saveState();
+    render();
+    renderWish();
+    renderOutfits();
+    toast(`导入完成：${state.items.length} 件衣物、${state.outfits.length} 套搭配`);
+  };
+  reader.readAsText(file);
+}
+
+/* ============================================================
+ * 九、视图切换与事件绑定
+ * ============================================================ */
+
+// 类别筛选列表（含中间层）
+(function initCategoryList(){
+  const items = [{ key:'all', label:'全部' },
+    ...Object.entries(CATEGORY_META).map(([k, v]) => ({ key:k, label:v.label }))];
+  $('#catList').innerHTML = items.map((it, i) =>
+    `<div class="chip ${i === 0 ? 'active' : ''}" data-cat="${it.key}">${it.label}<span class="num">0</span></div>`
+  ).join('');
+})();
+
+// 构建量体输入框（一次生成，按类别显隐）
+buildMeasureInputs();
+
+// 视图切换
+function switchView(v){
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.view === v));
+  document.querySelectorAll('.view').forEach(el => { el.hidden = el.id !== 'view-' + v; });
+  document.querySelectorAll('[data-only]').forEach(el => {
+    el.style.display = (el.dataset.only === v) ? '' : 'none';
+  });
+  if (v === 'closet') render();
+  if (v === 'outfit') renderOutfits();
+  if (v === 'wish') { renderWish(); $('#cntWish').textContent = state.wish.length; }
+}
+document.querySelector('.tabs').addEventListener('click', e => {
+  const t = e.target.closest('.tab'); if (!t) return;
+  switchView(t.dataset.view);
+});
+
+// 衣橱筛选
+$('#catList').addEventListener('click', e => {
+  const chip = e.target.closest('.chip'); if (!chip) return;
+  $('#catList').querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+  chip.classList.add('active');
+  filters.category = chip.dataset.cat;
+  render();
+});
+$('#tempList').addEventListener('click', e => {
+  const chip = e.target.closest('.chip'); if (!chip) return;
+  $('#tempList').querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+  chip.classList.add('active');
+  filters.band = chip.dataset.band;
+  render();
+});
+$('#searchInput').addEventListener('input', e => {
+  filters.keyword = e.target.value.trim();
+  render();
+});
+$('#curTemp').addEventListener('input', () => { if (filters.suitToday) render(); });
+$('#suitToday').addEventListener('change', e => {
+  filters.suitToday = e.target.checked;
+  render();
+});
+
+// 衣橱卡片点击
+$('#grid').addEventListener('click', e => {
+  if (e.target.closest('[data-link]')) return;
+  const card = e.target.closest('.card'); if (!card) return;
+  const item = state.items.find(i => i.id === card.dataset.id);
+  if (item) openSheet(item);
+});
+
+// 想买卡片点击 / 按钮
+$('#wishGrid').addEventListener('click', e => {
+  const buyBtn = e.target.closest('[data-buy]');
+  const delBtn = e.target.closest('[data-delwish]');
+  const card = e.target.closest('.card'); if (!card) return;
+  const id = card.dataset.wid;
+
+  if (buyBtn) { buyWish(id); return; }
+  if (delBtn) { deleteWish(id); return; }
+  if (e.target.closest('[data-link]')) return;
+
+  const w = state.wish.find(x => x.id === id);
+  if (w) openWishSheet(w);
+});
+
+$('#wishSearch').addEventListener('input', e => {
+  wishKeyword = e.target.value.trim();
+  renderWish();
+});
+
+// 搭配视图：搜索 / 卡片操作 / 点单品看详情
+$('#outfitSearch').addEventListener('input', e => {
+  outfitKeyword = e.target.value.trim();
+  renderOutfits();
+});
+$('#outfitGrid').addEventListener('click', e => {
+  const card = e.target.closest('.outfit-card'); if (!card) return;
+  const id = card.dataset.oid;
+
+  const piece = e.target.closest('[data-piece]');
+  if (piece) {
+    const it = itemById(piece.dataset.piece);
+    if (it) openSheet(it);           // 点单品直接改这件衣物的信息
+    return;
+  }
+  if (e.target.closest('[data-wear]')) { markWorn(id); return; }
+  if (e.target.closest('[data-del]'))  { deleteOutfit(id); return; }
+  if (e.target.closest('[data-edit]')) {
+    const o = state.outfits.find(x => x.id === id);
+    if (o) openOutfitSheet(o);
+    return;
+  }
+  const o = state.outfits.find(x => x.id === id);
+  if (o) openOutfitSheet(o);
+});
+
+// 搭配弹窗：选衣 / 取消 / 保存 / 删除
+$('#pickCats').addEventListener('click', e => {
+  const chip = e.target.closest('[data-pickcat]'); if (!chip) return;
+  pickCat = chip.dataset.pickcat;
+  renderPickCats();
+  renderPicker();
+});
+$('#pickGrid').addEventListener('click', e => {
+  const cell = e.target.closest('[data-pick]'); if (!cell) return;
+  togglePick(cell.dataset.pick);
+});
+$('#pickSummary').addEventListener('click', e => {
+  const x = e.target.closest('[data-unpick]'); if (!x) return;
+  togglePick(x.dataset.unpick);
+});
+$('#btnAddOutfit').addEventListener('click', () => openOutfitSheet(null));
+$('#btnRecommend').addEventListener('click', applyRecommend);
+$('#btnCancelOutfit').addEventListener('click', closeOutfitSheet);
+$('#btnSaveOutfit').addEventListener('click', saveOutfit);
+$('#btnDelOutfit').addEventListener('click', () => { if (editingOutfitId) deleteOutfit(editingOutfitId); });
+outfitModal.addEventListener('click', e => { if (e.target === outfitModal) closeOutfitSheet(); });
+
+// 顶部按钮
+$('#btnAdd').addEventListener('click', () => openSheet(null));
+$('#btnAddWish').addEventListener('click', () => openWishSheet(null));
+$('#btnCancel').addEventListener('click', closeSheet);
+$('#btnSave').addEventListener('click', saveItem);
+$('#btnDelete').addEventListener('click', deleteItem);
+$('#btnCancelWish').addEventListener('click', closeWishSheet);
+$('#btnSaveWish').addEventListener('click', saveWish);
+$('#btnExport').addEventListener('click', exportData);
+$('#btnImport').addEventListener('click', () => $('#fileImport').click());
+$('#fileImport').addEventListener('change', e => { importData(e.target.files[0]); e.target.value = ''; });
+
+// 材质行：新增 / 小比例快填
+$('#btnAddMat').addEventListener('click', () => {
+  const inp = addMatRow('氨纶', 2);
+  inp.focus(); inp.select();
+});
+document.querySelector('.quick-pct').addEventListener('click', e => {
+  const b = e.target.closest('[data-pct]'); if (!b) return;
+  // 填到最后一行的百分比输入框
+  const rows = $('#matList').querySelectorAll('.mat-row');
+  if (!rows.length) return;
+  const inp = rows[rows.length - 1].querySelector('.mat-pct');
+  inp.value = b.dataset.pct;
+  updateMatSum();
+});
+
+// 类别切换 -> 量体组切换
+$('#fCat').addEventListener('change', e => syncMeasureVisibility(e.target.value));
+
+// 镜框尺寸输入变化 -> 实时合成尺寸标注
+$('#mgFrame').addEventListener('input', updateFrameSizeLabel);
+
+// 图片
+$('#btnPickImg').addEventListener('click', () => $('#fileImg').click());
+$('#fileImg').addEventListener('change', e => { pickImage(e.target.files[0]); e.target.value = ''; });
+$('#btnClearImg').addEventListener('click', () => { currentImage = null; renderImgPreview(); });
+
+// 打开链接
+function openUrlFrom(inputSel){
+  const u = $(inputSel).value.trim();
+  if (!u) { toast('请先填写链接'); return; }
+  if (!/^https?:\/\//i.test(u)) { toast('链接需以 http:// 或 https:// 开头'); return; }
+  window.open(u, '_blank', 'noopener');
+}
+$('#btnOpenUrl').addEventListener('click', () => openUrlFrom('#fUrl'));
+$('#btnOpenWishUrl').addEventListener('click', () => openUrlFrom('#wUrl'));
+
+// 温度预览
+$('#fTmin').addEventListener('input', updateTempPreview);
+$('#fTmax').addEventListener('input', updateTempPreview);
+
+// 遮罩关闭
+modal.addEventListener('click', e => { if (e.target === modal) closeSheet(); });
+wishModal.addEventListener('click', e => { if (e.target === wishModal) closeWishSheet(); });
+
+// 快捷键：Esc 关闭，Ctrl/Cmd+S 保存
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    if (modal.classList.contains('open')) closeSheet();
+    if (wishModal.classList.contains('open')) closeWishSheet();
+    if (outfitModal.classList.contains('open')) closeOutfitSheet();
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+    if (modal.classList.contains('open')) { e.preventDefault(); saveItem(); }
+    else if (wishModal.classList.contains('open')) { e.preventDefault(); saveWish(); }
+    else if (outfitModal.classList.contains('open')) { e.preventDefault(); saveOutfit(); }
+  }
+});
+
+/* ============================================================
+ * 十、启动
+ * ============================================================ */
+loadState();
+render();
+renderWish();
+renderOutfits();
+</script>
+</body>
+</html>
